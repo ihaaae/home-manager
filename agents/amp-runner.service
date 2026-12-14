@@ -1,0 +1,16 @@
+[Unit]
+Description=Amp remote runner (a800)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/luke
+Environment=HOME=/home/luke
+Environment=PATH=/home/luke/.local/bin:/home/luke/.amp/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/luke/.local/bin/amp --no-tui --remote-control-terminal --runner-id a800
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

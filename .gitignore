@@ -1,0 +1,10 @@
+*.age
+*.key
+*.pem
+keys.txt
+subscription
+config.json
+auth.json
+secrets.json
+node_modules/
+result

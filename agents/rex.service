@@ -1,0 +1,10 @@
+[Unit]
+Description=Rex personal server over Tailscale
+
+[Service]
+ExecStart=/home/luke/.local/bin/rex server run --extra-listen tailnet://:7297 --tailnet-allow-identified
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

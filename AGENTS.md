@@ -1,0 +1,98 @@
+# Maintaining Luke’s Linux environment
+
+Keep one reproducible user environment across a800, h100, and 3090. A change to the shared configuration affects every host the next time it is applied. Deploy only to the hosts Luke asked you to update.
+
+## Principles for deciding what to change
+
+- Manage Luke’s account. Leave system services, other users’ settings, and project dependencies alone unless Luke explicitly expands the scope. If a prerequisite needs an administrator, identify it separately.
+- Use the same configuration on every host by default. When migrating existing settings, trace each difference to a current requirement. If you cannot find one, propose a shared setting. Document the reason for any necessary exception next to the code that implements it.
+- Before a change removes a capability or expands access, tell Luke what each affected host would gain or lose and get his approval. Approval to unify the configuration does not settle which permissions to grant.
+- Make lasting changes in the repository. Edit the source that generates a file, then apply it. If a temporary repair was necessary, reconcile it with the source before calling the repair complete.
+- Give each tool one owner for each scope. Prefer an existing Home Manager module or a program’s native settings before adding a script. Keep project-specific versions in the project’s control.
+- Follow the XDG conventions for configuration, data, state, and caches. Keep credentials, subscription URLs, and private configurations out of Git, the Nix store, command arguments, and logs. A Nix build can copy an input into the store even if the resulting file has restrictive permissions.
+- Fix generated data at its source when possible. If a subscription produces incorrect routes, check the upstream generator before adding a local rewrite. Keep local safety checks even when upstream data looks correct.
+- Remove obsolete setup paths once you have checked their consumers. Preserve a compatibility path while a live service still uses it. Do not extend a temporary workaround to new hosts by default.
+- Treat the current implementation as evidence of how the environment works today. Keep deliberate choices separate from deferred migrations. For example, Luke deferred replacing mise. Leave that migration out of unrelated tool updates.
+
+## Constraints on configuration changes
+
+- Update `flake.lock` only when changing dependencies intentionally. Do not bump `home.stateVersion` as part of a package upgrade.
+- Keep the base `PATH` for Bash and agent services in `home.nix`. When editing `shell.sh`, preserve Nix access for noninteractive SSH commands, load interactive hooks only in interactive Bash, and keep an active Python virtual environment first on `PATH`.
+- When changing versions in `tools.nix`, check project constraints without editing project files. Activation needs network access to download missing versions. Before removing old versions, review `mise prune --dry-run` and check virtual environments. Preserve `~/.local/bin/mise` and `~/.local/bin/uv` while services call them directly.
+- Check the installed versions of Amp, REX, and Pi before planning an upgrade. `agents/install.sh` only installs missing binaries. Changing its version pins does not upgrade existing installations.
+
+## Apply a change without losing remote access
+
+This repository has no CI. Run the relevant checks locally before pushing or deploying. If you cannot run a check, report what remains unverified.
+
+1. Confirm the target with `hostname -s`. Check the checkout, local changes, and current service state. Record the last known working revision and whether `amp-runner.service` and `rex.service` are active. If the change could stop your only connection, arrange an independent SSH session first. Restarting a service can end active sessions.
+2. Check the affected scripts with `bash -n` individually and use ShellCheck where applicable. Add new Nix source files and referenced assets to Git so the flake can see them. To build without activating, run this from the repository root:
+
+```bash
+host=$(hostname -s)
+NIX_CONFIG="$(cat nix.conf)" nix build --no-write-lock-file --no-link --print-out-paths \
+  ".#homeConfigurations.\"luke@${host,,}\".activationPackage"
+```
+
+3. To deploy, run `bash ~/.config/home-manager/switch.sh` as `luke`. Use this entry point instead of a direct `home-manager switch`. It builds first, then runs `activate.sh` in an independent systemd user service. The wrapper attempts to restore only the remote services that were running before activation.
+4. Verify the changed behavior on that host. For a multi-host rollout, verify one host before proceeding with the same revision on the others. Stop the rollout if a check fails.
+
+### Check what actually runs
+
+- For shell or tool changes, open a fresh login shell and check executable paths and versions. Test a noninteractive SSH command if startup changed. Check project overrides and an active virtual environment when changing tool resolution.
+- For service changes, compare `systemctl --user is-active` for each affected unit with its expected state. Check that the running process uses the intended executable and that the remote connection actually works. Leave previously disabled remote access disabled.
+- For proxy changes, run the connectivity check below and verify proxy settings in a new Bash session. A successful build cannot establish connectivity.
+- Report which revision you built, which hosts you activated, and what you verified on each. Mark untested hosts explicitly. A simulated hostname only tests the selection logic.
+
+### If activation fails or the connection drops
+
+Reconnect and read `journalctl --user -u home-manager-activate.service -e` before retrying. Look for the final activation status and service checks. If the task is still running, let it finish. If the log is incomplete, inspect the active services and managed files before deciding what to repeat.
+
+If the new configuration is faulty, preserve unrelated work, restore the last known working configuration and lock file in the checkout, then run `switch.sh` and repeat the affected checks. Restore private files separately. Home Manager cannot undo subscription updates, restore deleted history, or reconnect an interrupted session.
+
+## Set up or adopt a machine
+
+- Register the lowercase short hostname in `flake.nix` and `agents/host.sh`. Reject unknown hosts. Use the hostname only to identify the Runner. Keep Terminal and Portal enabled together in the shared `agents.nix` launch command. Check that `tmux` is on the Runner’s `PATH` before enabling the service. After deployment, open Terminal and preview a local web app in Portal on each updated host.
+- Check for Ubuntu x86_64, user `luke`, home `/home/luke`, a working systemd user session, Bash, Git, curl, CA certificates, xz, and iproute2. Arrange download access before relying on the personal proxy. For a fresh single-user Nix install, ask an administrator to provide an empty `/nix` owned by `luke`. Never change ownership of an existing Nix installation. If services must survive logout, ask the administrator to enable lingering for `luke`.
+- Place the repository at `~/.config/home-manager`. Before activation, inspect existing files and services. Preserve personal Git settings in `~/.config/git/local.conf` with mode `0600`. Edit that file with `git config --file ~/.config/git/local.conf`; Home Manager generates the main Git configuration.
+- Run `bash ~/.config/home-manager/bootstrap.sh` as `luke`. It installs single-user Nix if missing, activates the configuration, then installs missing agent binaries. Check backups ending in `.before-home-manager` for settings that still need migration. If activation finished but the installer was interrupted, check the binaries separately.
+- When adopting hand-written agent units on an existing installation, inspect conflicts first. From an independent SSH session, use `HOME_MANAGER_BACKUP_EXT=before-agents bash ~/.config/home-manager/switch.sh` to retain conflicting regular files. Keep the backups until you verify the replacement.
+
+## Enable remote services only on request
+
+Sign in to Amp before enabling Runner. For REX, first confirm the Tailscale network and the access allowed by `agents.nix`. Run the following for the requested service only, substituting `rex.service` for `amp-runner.service` when appropriate. The relative link follows the managed unit across generations.
+
+```bash
+units=$HOME/.config/systemd/user
+unit=amp-runner.service
+mkdir -p "$units/default.target.wants"
+ln -sfn "../$unit" "$units/default.target.wants/$unit"
+systemctl --user daemon-reload
+systemctl --user restart "$unit"
+systemctl --user is-active "$unit"
+```
+
+## Restore and verify the personal proxy
+
+Use the user service only. Keep `~/.config/sing-box/` at `0700` and its private files at `0600`. The service needs a working `config.json`; updates also need `subscription` containing one HTTPS URL. Missing files cause systemd to skip the corresponding jobs. A subscription cannot initialize the local configuration by itself.
+
+Keep a single mixed listener on `127.0.0.1:2081` and a default route pointing to a subscription selector. Leave TUN and control ports disabled. Loopback still allows access from other accounts on the same machine.
+
+After restoring both files, run:
+
+```bash
+systemctl --user restart sing-box.service
+systemctl --user start sing-box-update.timer
+systemctl --user start sing-box-update.service
+systemctl --user list-timers sing-box-update.timer
+curl -qfsS --proxy http://127.0.0.1:2081 --noproxy '' --max-time 10 \
+  -o /dev/null -w '%{http_code}\n' https://www.gstatic.com/generate_204
+```
+
+Expect HTTP 204. The timer runs at 00:00, 06:00, 12:00, and 18:00 local time with up to five minutes of jitter. The updater replaces outbounds and route rules while preserving local listeners, DNS, rule sets, the default route, and valid selector defaults. An unchanged subscription should cause no write or reload.
+
+If a reload or connectivity check fails, verify whether the updater restored the original configuration. It avoids overwriting concurrent edits. Inspect backups under `~/.local/state/sing-box/` privately; successful updates retain the five most recent backups. After recovery, repeat the connectivity check.
+
+## Keep the two documents distinct
+
+Update `README.md` when the architecture, host differences, or recovery limits change. Keep it readable without Nix knowledge. Update this guide when a maintenance decision, command, or verification requirement changes. Keep temporary incidents and per-host deployment status out of both documents.

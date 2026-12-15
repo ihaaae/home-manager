@@ -8,15 +8,15 @@
 2. 把仓库放到 `~/.config/home-manager`。首次下载需要能访问 Nix 和 GitHub，此时个人代理还没有启动。
 3. 以 luke 身份运行 `bash ~/.config/home-manager/bootstrap.sh`。脚本校验并安装单用户 Nix 2.36.1（已安装时跳过），按锁文件构建并激活 Home Manager。冲突的普通文件会备份为 `*.before-home-manager`。新增的 Nix 源文件需先 `git add`。
 
-## 两台主机的配置
+## 共用配置
 
-`home.nix` 为两台机器安装 Git、GitHub CLI、SQLite、Ruff 和 ShellCheck，并管理 Atuin、direnv 和 Vim 配置。两台机器的 `.profile` 和 `.bashrc` 都由 `shell.sh` 生成。SSH 命令也会加载 Nix 环境和本机代理，只有交互式 Bash 才加载历史搜索和目录切换钩子。
+`home.nix` 安装 Git、GitHub CLI、SQLite、Ruff 和 ShellCheck，并管理 Atuin、direnv 和 Vim 配置。`shell.sh` 生成 `.profile` 和 `.bashrc`。SSH 命令也会加载 Nix 环境和本机代理，只有交互式 Bash 才加载历史搜索和目录切换钩子。
 
-两台机器共用 Atuin 设置和 Shell、systemd 用户服务的缓存与状态路径。Git 通过 `gh` 访问 GitHub 和 Gist。Home Manager 管理的 `~/.config/git/config` 只读，最后加载可选的 `~/.config/git/local.conf`。请在首次切换前把个人身份、地址重写和其他凭据助手单独保存在这个本机文件中，权限设为 0600。用 `git config --file ~/.config/git/local.conf` 修改个人设置，不要把这个文件加入仓库。
+各主机共用 Atuin 设置和 Shell、systemd 用户服务的缓存与状态路径。Git 通过 `gh` 访问 GitHub 和 Gist。Home Manager 管理的 `~/.config/git/config` 只读，最后加载可选的 `~/.config/git/local.conf`。请在首次切换前把个人身份、地址重写和其他凭据助手单独保存在这个本机文件中，权限设为 0600。用 `git config --file ~/.config/git/local.conf` 修改个人设置，不要把这个文件加入仓库。
 
 ## 日常更新
 
-两台主机都运行 `bash ~/.config/home-manager/switch.sh`。脚本把短主机名转成小写，自动选择 `luke@h100` 或 `luke@a800`，遇到其他主机名会退出。
+运行 `bash ~/.config/home-manager/switch.sh`。脚本把短主机名转成小写，自动选择 `luke@h100`、`luke@a800` 或 `luke@3090`，遇到其他主机名会退出。
 
 构建成功后，脚本把激活任务交给独立的 systemd 用户服务。即使 Runner 或 SSH 连接中断，激活仍可继续。激活结束后，脚本会检查之前正在运行的 Amp Runner 和 REX，并尝试恢复已停止的服务。原本未运行的远程服务不会由脚本启动。
 
@@ -26,7 +26,7 @@
 journalctl --user -u home-manager-activate.service -e
 ```
 
-两个入口构建同一份配置。Shell 只在个人 sing-box 监听 `127.0.0.1:2081` 时设置代理，不依赖系统级服务。
+Shell 只在个人 sing-box 监听 `127.0.0.1:2081` 时设置代理，不依赖系统级服务。
 
 `tools.nix` 固定 mise 的发布版本和校验值，并生成 `~/.config/mise/config.toml`。激活时 mise 下载缺少的 Python、uv、Node.js 和 pnpm 版本，因此首次激活需要联网。项目内的 `mise.toml` 优先于全局配置。更新版本时同步检查项目锁文件，清理旧版本前用 `mise prune --dry-run` 核对虚拟环境依赖。
 
@@ -52,7 +52,9 @@ curl --proxy http://127.0.0.1:2081 --noproxy '' -o /dev/null -w '%{http_code}\n'
 
 ## 恢复 Agent
 
-两台机器的 `bootstrap.sh` 都从官方发行包安装缺失的 Amp、REX 和 Pi（1.10.0），校验 SHA-256 并保留已有安装。日常运行 `switch.sh` 只管理服务定义，不下载 Agent。`agents.nix` 保留 a800 的远程终端参数和 h100 的门户参数，Runner ID 取小写短主机名。
+`bootstrap.sh` 从官方发行包安装缺失的 Amp、REX 和 Pi（1.10.0），校验 SHA-256 并保留已有安装。日常运行 `switch.sh` 不下载 Agent。
+
+三台主机都由 Home Manager 管理 Amp Runner 和 REX 服务。Runner ID 取小写短主机名。`agents/host.sh` 为 a800 启用远程终端，为 h100 启用门户，3090 使用默认访问设置。
 
 如果已有手工安装的服务文件，请在独立 SSH 会话中执行 `HOME_MANAGER_BACKUP_EXT=before-agents bash ~/.config/home-manager/switch.sh`，备份冲突的普通文件。重启 Runner 会中断当前连接。
 

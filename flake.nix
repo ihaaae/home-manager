@@ -17,6 +17,7 @@
       homeConfigurations = {
         "luke@a800" = home;
         "luke@h100" = home;
+        "luke@3090" = home;
       };
     };
 }

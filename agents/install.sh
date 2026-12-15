@@ -1,10 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-src=$(dirname "$(realpath "$0")")
 bin=$HOME/.local/bin
-units=$HOME/.config/systemd/user
-mkdir -p "$bin" "$HOME/.amp/bin" "$HOME/.local/lib" "$units"
-tmp=$(mktemp -d "$HOME/.local/lib/agents.XXXXXXXX")
+mkdir -p "$bin" "$HOME/.amp/bin" "$HOME/.local/opt"
+tmp=$(mktemp -d "$HOME/.local/opt/agents.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 fetch() {
@@ -26,17 +24,14 @@ if [[ ! -e $bin/rex ]]; then
   tar -xzf "$tmp/rex.tar.gz" -C "$tmp" rex
   install -m755 "$tmp/rex" "$bin/rex"
 fi
-if [[ ! -e $bin/pi ]]; then
-  cp -r "$src/pi" "$tmp/pi"
-  npm ci --prefix "$tmp/pi" --ignore-scripts --no-audit --no-fund
-  "$tmp/pi/node_modules/.bin/pi" --version
-  mv -T "$tmp/pi" "$HOME/.local/lib/pi"
-  ln -s ../lib/pi/node_modules/.bin/pi "$bin/pi"
-fi
-
-# On a replacement host, log in and verify the tailnet before enabling remote access.
-for unit in amp-runner.service rex.service; do
-  if [[ ! -e $units/$unit ]]; then
-    install -m644 "$src/$unit" "$units/$unit"
+if [[ ! -e $bin/pi && ! -L $bin/pi ]]; then
+  version=1.10.0
+  if [[ ! -x $HOME/.local/opt/pi-$version/pi ]]; then
+    fetch "https://github.com/earendil-works/pi/releases/download/v$version/pi-linux-x64.tar.gz" pi.tar.gz \
+      9d3ab63c88f9974b74526b206592f50b2ef6e5858a5016d174a0234b28a6bd82
+    tar -xzf "$tmp/pi.tar.gz" -C "$tmp" pi
+    "$tmp/pi/pi" --version
+    mv -T "$tmp/pi" "$HOME/.local/opt/pi-$version"
   fi
-done
+  ln -s "../opt/pi-$version/pi" "$bin/pi"
+fi

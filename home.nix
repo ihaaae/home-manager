@@ -1,10 +1,13 @@
 { config, pkgs, ... }:
 let
-  runnerPath = ''
-    [Service]
-    Environment=PATH=%h/.local/state/nix/profile/bin:%h/.local/bin:%h/.amp/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-  '';
   inherit (config.xdg) cacheHome configHome dataHome stateHome;
+  commandPath = builtins.concatStringsSep ":" [
+    "${stateHome}/nix/profile/bin"
+    "${dataHome}/mise/shims"
+    "${config.home.homeDirectory}/.local/bin"
+    "/usr/local/sbin" "/usr/local/bin" "/usr/sbin" "/usr/bin" "/sbin" "/bin"
+  ];
+  shell = pkgs.replaceVars ./shell.sh { inherit commandPath; };
   paths = {
     ATUIN_HOME = "${dataHome}/atuin";
     ATUIN_CONFIG_DIR = "${configHome}/atuin";
@@ -16,9 +19,7 @@ let
     WGETRC = "${configHome}/wget/wgetrc";
   };
 in {
-  imports = [ ./sing-box.nix ./tools.nix ];
-  xdg.configFile."systemd/user/amp-runner.service.d/nix.conf".text = runnerPath;
-  xdg.configFile."systemd/user/amp-runner-home.service.d/nix.conf".text = runnerPath;
+  imports = [ (import ./agents.nix commandPath) ./sing-box.nix ./tools.nix ];
   systemd.user.tmpfiles.rules = [
     "d %h/.local/state/atuin/logs 0700 - - -"
     "d %h/.local/state/bash 0700 - - -"
@@ -33,9 +34,9 @@ in {
   nix.assumeXdg = true;
   xdg.configFile."nix/nix.conf".source = ./nix.conf;
 
-  home.packages = with pkgs; [ gh git age sqlite ruff shellcheck ];
-  home.file.".profile".source = ./shell.sh;
-  home.file.".bashrc".source = ./shell.sh;
+  home.packages = with pkgs; [ gh git sqlite ruff shellcheck ];
+  home.file.".profile".source = shell;
+  home.file.".bashrc".source = shell;
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;

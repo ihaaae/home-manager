@@ -1,6 +1,7 @@
 { pkgs, ... }:
 let
   config = "%h/.config/sing-box/config.json";
+  updateFiles = [ config "%h/.config/sing-box/subscription" ];
   common = {
     UMask = "0077";
     StateDirectory = "sing-box";
@@ -28,7 +29,7 @@ in {
   systemd.user.services.sing-box-update = {
     Unit = {
       Description = "Refresh personal sing-box nodes";
-      ConditionPathExists = [ config "%h/.config/sing-box/subscription" ];
+      ConditionPathExists = updateFiles;
       After = [ "sing-box.service" ];
     };
     Service = common // {
@@ -40,6 +41,7 @@ in {
 
   systemd.user.timers.sing-box-update = {
     Unit.Description = "Check sing-box subscription every six hours";
+    Unit.ConditionPathExists = updateFiles;
     Timer = {
       OnCalendar = "*-*-* 00,06,12,18:00:00";
       RandomizedDelaySec = "5min";

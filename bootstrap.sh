@@ -5,6 +5,12 @@ if [[ $HOME != /home/luke || $(id -un) != luke || $(uname -m) != x86_64 ]]; then
   echo 'This configuration targets luke on x86_64 Linux with HOME=/home/luke.' >&2
   exit 1
 fi
+host=$(hostname -s)
+host=${host,,}
+if [[ $host != a800 && $host != h100 ]]; then
+  echo "No Home Manager configuration for host: $host" >&2
+  exit 1
+fi
 export NIX_CONFIG="$(cat "$repo/nix.conf")"
 profile=$HOME/.local/state/nix/profile
 if [[ ! -x $profile/bin/nix ]]; then
@@ -20,8 +26,10 @@ if [[ ! -x $profile/bin/nix ]]; then
 fi
 . "$profile/etc/profile.d/nix.sh"
 generation=$(nix build --no-write-lock-file --no-link --print-out-paths \
-  "$repo#homeConfigurations.luke.activationPackage")
+  "$repo#homeConfigurations.\"luke@$host\".activationPackage")
 HOME_MANAGER_BACKUP_EXT=before-home-manager "$generation/activate"
-export PATH="$profile/bin:$PATH"
-bash "$repo/agents/install.sh"
+if [[ $host == a800 ]]; then
+  export PATH="$profile/bin:$HOME/.local/bin:$PATH"
+  bash "$repo/agents/install.sh"
+fi
 systemctl --user daemon-reload

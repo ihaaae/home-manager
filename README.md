@@ -6,7 +6,22 @@
 
 1. 准备 Bash、Git、curl、CA 证书、xz、iproute2 和可用的 systemd 用户会话。请管理员为单用户 Nix 准备一个归 luke 所有的空目录 `/nix`。不要更改已有 Nix 安装的所有权。需要退出登录后继续运行服务时，请管理员执行 `loginctl enable-linger luke`。
 2. 把仓库放到 `~/.config/home-manager`。首次下载需要能访问 Nix 和 GitHub，此时个人代理还没有启动。
-3. 以 luke 身份运行 `bash ~/.config/home-manager/bootstrap.sh`。脚本校验并安装单用户 Nix 2.36.1（已安装时跳过），按锁文件构建并激活 Home Manager。冲突的普通文件会备份为 `*.before-home-manager`。重新登录后，用 `home-manager switch --flake ~/.config/home-manager#luke` 应用后续修改。新增的 Nix 源文件需先 `git add`。
+3. 以 luke 身份运行 `bash ~/.config/home-manager/bootstrap.sh`。脚本校验并安装单用户 Nix 2.36.1（已安装时跳过），按锁文件构建并激活 Home Manager。冲突的普通文件会备份为 `*.before-home-manager`。新增的 Nix 源文件需先 `git add`。
+
+## 两台主机的配置
+
+`home.nix` 为两台机器安装 Git、GitHub CLI、age、SQLite、Ruff 和 ShellCheck，并管理 Atuin、direnv 和 Vim 配置。两台机器的 `.profile` 和 `.bashrc` 都由 `shell.sh` 生成。SSH 命令也会加载 Nix 环境和本机代理，只有交互式 Bash 才加载历史搜索和目录切换钩子。
+
+两台机器共用 Atuin 设置和 Shell、systemd 用户服务的缓存与状态路径。Git 通过 `gh` 访问 GitHub 和 Gist。Home Manager 管理的 `~/.config/git/config` 只读，最后加载可选的 `~/.config/git/local.conf`。请在首次切换前把个人身份、地址重写和其他凭据助手单独保存在这个本机文件中，权限设为 0600。用 `git config --file ~/.config/git/local.conf` 修改个人设置，不要把这个文件加入仓库。
+
+安装脚本将 `hostname -s` 的结果转成小写，因此 `A800` 对应 `luke@a800`。遇到其他主机名时，脚本会在安装前退出。重新登录后，请显式指定对应的配置名：
+
+- h100：`home-manager switch --flake ~/.config/home-manager#luke@h100`
+- a800：`home-manager switch --flake ~/.config/home-manager#luke@a800`
+
+两个入口构建同一份配置。Shell 优先使用个人 sing-box（2081），其次使用系统 sing-box（2080）。两者都不可用时，Shell 不设置代理。`amp-runner.service` 和 `amp-runner-home.service` 读取相同的 PATH，已有进程下次启动时生效。首次安装脚本只在 a800 执行文末的 Agent 安装步骤。
+
+`tools.nix` 固定 mise 的发布版本和校验值，并生成 `~/.config/mise/config.toml`。激活时 mise 下载缺少的 Python、uv、Node.js 和 pnpm 版本，因此首次激活需要联网。`~/.local/bin` 下的命令供非交互式 Shell 和 systemd 使用。首次切换前，先备份并移开同名的手工符号链接。项目内的 `mise.toml` 优先于全局配置。更新版本时同步检查项目锁文件，清理旧版本前用 `mise prune --dry-run` 核对虚拟环境依赖。
 
 ## 恢复个人代理
 

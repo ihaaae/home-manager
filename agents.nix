@@ -4,7 +4,8 @@ let
   runner = pkgs.writeShellScript "amp-runner" ''
     set -eu
     source ${./agents/host.sh}
-    run_amp_runner
+    exec "$HOME/.local/bin/amp" --no-tui --runner-id "$host" \
+      --remote-control-terminal --remote-control-portals
   '';
   common = {
     Restart = "on-failure";

@@ -30,33 +30,34 @@ Start with `flake.nix`. It points a800, h100, and 3090 to the same Home Manager 
 
 ### How changes take effect
 
-On a new machine, `bootstrap.sh` installs Nix if needed, runs `switch.sh`, then calls `agents/install.sh`. Routine updates start at `switch.sh` and skip the Nix and agent installers.
+On a new machine, `bootstrap.sh` installs Nix if needed, runs `switch.sh`, and checks whether you have configured your Git identity. Routine updates start at `switch.sh`. Both paths check the agent versions after applying the configuration.
 
 | File | Purpose |
 | --- | --- |
 | `switch.sh` | Builds the configuration for the current machine and starts `activate.sh` independently of the terminal, so a dropped connection won’t interrupt activation. |
 | `activate.sh` | Applies the new configuration and tries to restart Amp Runner or REX if activation stopped a previously running service. |
 | `agents/host.sh` | Checks that the machine is supported and converts its short hostname to lowercase for the configuration name and Runner ID. |
-| `agents/install.sh` | Downloads and verifies missing copies of Amp, REX, and Pi. It leaves existing installations alone. |
-| `update.py` | Refreshes proxy servers and routing rules from the subscription while keeping local settings. It checks connectivity and tries to restore the previous configuration if the update fails. |
+| `agents/install.sh` | Installs the selected REX and Pi releases and upgrades older copies of Amp. Amp can update itself between deployments. |
+| `update.py` | Creates the personal proxy configuration from a subscription. Later updates refresh servers and routing rules while keeping local settings. |
 
 ### Supporting files
 
 - `flake.lock` records the exact revisions of Home Manager and the Nix package collection used for builds.
 - `nix.conf` enables flakes, the Nix feature that makes `flake.nix` the entry point. It also sets directory and parallel build preferences.
 - `.gitignore` tells Git to ignore common private files, downloaded dependencies, and local build results.
+- `test_update.py` checks that a new proxy starts safely and leaves existing settings alone.
 
 ## Setup on a new machine
 
-Start with an existing user account on a compatible Ubuntu machine. The repository can rebuild the account’s tools, terminal settings, and background service definitions. The installer can also download Amp, REX, and Pi if they are missing.
+Start with an existing user account on a compatible Ubuntu machine. The repository can rebuild the account’s tools, terminal settings, and background service definitions. Initial downloads need network access before the personal proxy is available.
 
 The repository does not restore private settings or data. To complete setup:
 
 - Sign in again or restore credentials.
 - Configure your Git identity.
 - Restore any projects or history you want to keep.
-- Provide a working local configuration for the personal proxy. The proxy needs it before it can refresh servers and routing rules from the subscription.
+- Provide the private subscription URL to set up the proxy. Restore a previous configuration only if you want to keep local customizations.
 
 ## Rollback
 
-Switching to an earlier Home Manager configuration can restore managed settings. It cannot undo changes to private files or recover lost work.
+Switching to an earlier Home Manager configuration can restore managed settings. It does not roll back the separately installed agent binaries or private files, and it cannot recover lost work.

@@ -54,6 +54,28 @@ def validate_node(node, previous):
         raise ValueError('incomplete node')
 
 
+def initial_config(remote):
+    # Import routing data only. The subscription cannot choose listeners, APIs or files.
+    route = remote['route']
+    for rule_set in route['rule_set']:
+        if (rule_set['type'] != 'remote' or not rule_set['url'].startswith('https://')
+                or rule_set.keys() - {'tag', 'type', 'format', 'url'}):
+            raise ValueError('expected HTTPS rule set')
+    dns = remote['dns']
+    if not dns['servers'] or any(s['type'] not in ('udp', 'tcp', 'tls', 'https')
+                                 or s.keys() - {'type', 'tag', 'server', 'server_port'}
+                                 for s in dns['servers']):
+        raise ValueError('unexpected DNS server')
+    return {
+        'inbounds': [{'type': 'mixed', 'tag': 'mixed-in', 'listen': '127.0.0.1', 'listen_port': 2081}],
+        'dns': dns,
+        'outbounds': [],
+        'route': {'final': route['final'], 'rules': [], 'rule_set': route['rule_set'],
+                  'default_domain_resolver': route['default_domain_resolver'], 'auto_detect_interface': True},
+        'experimental': {'cache_file': {'enabled': True}, 'clash_api': {'default_mode': 'Rule'}},
+    }
+
+
 def merge(config, remote):
     inbound, = config['inbounds']
     if (inbound['type'], inbound['listen'], inbound['listen_port']) != ('mixed', '127.0.0.1', 2081):
@@ -99,12 +121,15 @@ def check(path):
     run('sing-box', 'check', '-D', str(STATE), '-c', str(path))
 
 
-def replace(data):
+def replace(data, *, create=False):
     with tempfile.NamedTemporaryFile(dir=CONFIG.parent, delete_on_close=False) as f:
         f.write(data)
         f.flush()
         os.fsync(f.fileno())
-        os.replace(f.name, CONFIG)
+        if create:
+            os.link(f.name, CONFIG)  # Fail if another process created the file first.
+        else:
+            os.replace(f.name, CONFIG)
 
 
 def probe():
@@ -117,6 +142,28 @@ def probe():
 
 
 def deploy(original, candidate):
+    if original is None:
+        if run(SYSTEMCTL, '--user', 'show', '-p', 'ActiveState', '--value', 'sing-box.service').strip() not in (b'inactive', b'failed'):
+            raise RuntimeError('proxy already running without a configuration file')
+        replace(candidate, create=True)
+        try:
+            run(SYSTEMCTL, '--user', 'start', 'sing-box.service')
+            # A fresh proxy may still be downloading its first rule sets.
+            for attempt in range(3):
+                time.sleep(2)
+                try:
+                    probe()
+                    break
+                except (subprocess.CalledProcessError, RuntimeError):
+                    if attempt == 2:
+                        raise
+        except Exception:
+            if CONFIG.read_bytes() == candidate:
+                CONFIG.unlink()
+                run(SYSTEMCTL, '--user', 'stop', 'sing-box.service')
+            raise
+        return
+
     probe()
     if CONFIG.read_bytes() != original:
         raise RuntimeError('concurrent edit')
@@ -141,10 +188,18 @@ def main():
     dry = sys.argv[1:] == ['--check-only']
     if not dry and sys.argv[1:] != ['--apply']:
         raise SystemExit('Specify --check-only or --apply')
-    url = CONFIG.with_name('subscription').read_text().strip()
-    original = CONFIG.read_bytes()
-    config = json.loads(original)
-    changed = merge(config, fetch(url))
+    subscription = CONFIG.with_name('subscription')
+    if CONFIG.parent.stat().st_mode & 0o077 or subscription.stat().st_mode & 0o077:
+        raise PermissionError('private directory and subscription required')
+    if CONFIG.is_symlink() or (CONFIG.exists() and CONFIG.stat().st_mode & 0o077):
+        raise PermissionError('expected a private configuration file')
+    try:
+        original = CONFIG.read_bytes()
+    except FileNotFoundError:
+        original = None
+    remote = fetch(subscription.read_text().strip())
+    config = initial_config(remote) if original is None else json.loads(original)
+    changed = merge(config, remote)
     candidate = json.dumps(config, ensure_ascii=False, indent=2).encode() + b'\n'
     with tempfile.NamedTemporaryFile(suffix='.json') as f:
         f.write(candidate)

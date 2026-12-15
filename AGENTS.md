@@ -19,11 +19,11 @@ Keep one reproducible user environment across a800, h100, and 3090. A change to 
 - Update `flake.lock` only when changing dependencies intentionally. Do not bump `home.stateVersion` as part of a package upgrade.
 - Keep the base `PATH` for Bash and agent services in `home.nix`. When editing `shell.sh`, preserve Nix access for noninteractive SSH commands, load interactive hooks only in interactive Bash, and keep an active Python virtual environment first on `PATH`.
 - When changing versions in `tools.nix`, check project constraints without editing project files. Activation needs network access to download missing versions. Before removing old versions, review `mise prune --dry-run` and check virtual environments. Preserve `~/.local/bin/mise` and `~/.local/bin/uv` while services call them directly.
-- Check the installed versions of Amp, REX, and Pi before planning an upgrade. `agents/install.sh` only installs missing binaries. Changing its version pins does not upgrade existing installations.
+- Check `amp --version`, `rex version`, and `pi --version` before an upgrade. Every successful activation runs `agents/install.sh`. Update the release and SHA-256 together. REX and Pi use exact releases; Amp uses a minimum build so its own updater can install newer releases. Replaced binaries or links have a `.previous` backup beside them. Home Manager does not roll them back.
 
 ## Apply a change without losing remote access
 
-This repository has no CI. Run the relevant checks locally before pushing or deploying. If you cannot run a check, report what remains unverified.
+This repository has no CI. Run the relevant checks locally before pushing or deploying, including `python3 -B -m unittest` for proxy changes. If you cannot run a check, report what remains unverified.
 
 1. Confirm the target with `hostname -s`. Check the checkout, local changes, and current service state. Record the last known working revision and whether `amp-runner.service` and `rex.service` are active. If the change could stop your only connection, arrange an independent SSH session first. Restarting a service can end active sessions.
 2. Check the affected scripts with `bash -n` individually and use ShellCheck where applicable. Add new Nix source files and referenced assets to Git so the flake can see them. To build without activating, run this from the repository root:
@@ -55,7 +55,7 @@ If the new configuration is faulty, preserve unrelated work, restore the last kn
 - Register the lowercase short hostname in `flake.nix` and `agents/host.sh`. Reject unknown hosts. Use the hostname only to identify the Runner. Keep Terminal and Portal enabled together in the shared `agents.nix` launch command. Check that `tmux` is on the Runner’s `PATH` before enabling the service. After deployment, open Terminal and preview a local web app in Portal on each updated host.
 - Check for Ubuntu x86_64, user `luke`, home `/home/luke`, a working systemd user session, Bash, Git, curl, CA certificates, xz, and iproute2. Arrange download access before relying on the personal proxy. For a fresh single-user Nix install, ask an administrator to provide an empty `/nix` owned by `luke`. Never change ownership of an existing Nix installation. If services must survive logout, ask the administrator to enable lingering for `luke`.
 - Place the repository at `~/.config/home-manager`. Before activation, inspect existing files and services. Preserve personal Git settings in `~/.config/git/local.conf` with mode `0600`. Edit that file with `git config --file ~/.config/git/local.conf`; Home Manager generates the main Git configuration.
-- Run `bash ~/.config/home-manager/bootstrap.sh` as `luke`. It installs single-user Nix if missing, activates the configuration, then installs missing agent binaries. Check backups ending in `.before-home-manager` for settings that still need migration. If activation finished but the installer was interrupted, check the binaries separately.
+- Run `bash ~/.config/home-manager/bootstrap.sh` as `luke`. It removes only a duplicate `~/.nix-profile` link created by that installation. Check backups ending in `.before-home-manager` for settings that still need migration. Resolve warnings about missing Git identity with Luke’s own settings, never a guessed identity. Check a fresh interactive login for Nix warnings.
 - When adopting hand-written agent units on an existing installation, inspect conflicts first. From an independent SSH session, use `HOME_MANAGER_BACKUP_EXT=before-agents bash ~/.config/home-manager/switch.sh` to retain conflicting regular files. Keep the backups until you verify the replacement.
 
 ## Enable remote services only on request
@@ -74,14 +74,14 @@ systemctl --user is-active "$unit"
 
 ## Restore and verify the personal proxy
 
-Use the user service only. Keep `~/.config/sing-box/` at `0700` and its private files at `0600`. The service needs a working `config.json`; updates also need `subscription` containing one HTTPS URL. Missing files cause systemd to skip the corresponding jobs. A subscription cannot initialize the local configuration by itself.
+Use the user service only. Keep `~/.config/sing-box/` at `0700` and its private files at `0600`. Place one HTTPS URL in `subscription`. When `config.json` is absent, activation starts the updater to create it from the subscription, start the proxy, and check connectivity. Restore an existing `config.json` first if local preferences matter. Without a subscription, the proxy can still use an existing configuration but automatic updates are skipped.
 
 Keep a single mixed listener on `127.0.0.1:2081` and a default route pointing to a subscription selector. Leave TUN and control ports disabled. Loopback still allows access from other accounts on the same machine.
 
-After restoring both files, run:
+To initialize or refresh after adding the subscription outside activation, run:
 
 ```bash
-systemctl --user restart sing-box.service
+if [[ -f ~/.config/sing-box/config.json ]]; then systemctl --user start sing-box.service; fi
 systemctl --user start sing-box-update.timer
 systemctl --user start sing-box-update.service
 systemctl --user list-timers sing-box-update.timer
@@ -91,7 +91,7 @@ curl -qfsS --proxy http://127.0.0.1:2081 --noproxy '' --max-time 10 \
 
 Expect HTTP 204. The timer runs at 00:00, 06:00, 12:00, and 18:00 local time with up to five minutes of jitter. The updater replaces outbounds and route rules while preserving local listeners, DNS, rule sets, the default route, and valid selector defaults. An unchanged subscription should cause no write or reload.
 
-If a reload or connectivity check fails, verify whether the updater restored the original configuration. It avoids overwriting concurrent edits. Inspect backups under `~/.local/state/sing-box/` privately; successful updates retain the five most recent backups. After recovery, repeat the connectivity check.
+If a reload or connectivity check fails, verify whether the updater restored the original configuration. On first startup it removes the failed candidate if unchanged, so the next attempt can start fresh. Inspect backups under `~/.local/state/sing-box/` privately; successful updates retain the five most recent backups. After recovery, repeat the connectivity check.
 
 ## Keep the two documents distinct
 

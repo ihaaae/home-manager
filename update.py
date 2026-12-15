@@ -1,22 +1,23 @@
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 CONFIG = Path.home() / '.config/sing-box/config.json'
 STATE = Path(os.environ['STATE_DIRECTORY'])
 SYSTEMCTL = '/usr/bin/systemctl'
 PROXY = 'http://127.0.0.1:2081'
-NODES = {
-    'hysteria2-bwh': ('BWH-HY2', 'hysteria2'),
-    'anytls-bwh': ('BWH-AnyTLS', 'anytls'),
-    'vmess-argo-bwh': ('BWH-Argo', 'vmess'),
-    'hysteria2-racknerd': ('RN-HY2', 'hysteria2'),
-    'anytls-racknerd': ('RN-AnyTLS', 'anytls'),
-    'vmess-argo-racknerd': ('RN-Argo', 'vmess'),
+# sing-box caches selector choices by tag. Keep existing local names on upgrades.
+LEGACY_TAGS = {
+    'BWH-HY2': 'hysteria2-bwh',
+    'BWH-AnyTLS': 'anytls-bwh',
+    'BWH-Argo': 'vmess-argo-bwh',
+    'RN-HY2': 'hysteria2-racknerd',
+    'RN-AnyTLS': 'anytls-racknerd',
+    'RN-Argo': 'vmess-argo-racknerd',
 }
 
 
@@ -31,34 +32,66 @@ def fetch(url):
     raw = run('curl', '-qfsS', '--proto', '=https', '--noproxy', '*',
               '--max-time', '45', '--max-filesize', '2097152', '--config', '-',
               data=f'url = "{url}"\n'.encode())
-    return json.loads(raw)['outbounds']
+    return json.loads(raw)
 
 
-def node(nodes, tag, protocol):
-    match, = [n for n in nodes if n.get('tag') == tag]
-    if match['type'] != protocol:
+def validate_node(node, previous):
+    if previous and node['type'] != previous['type']:
+        raise ValueError('node protocol changed')
+    if node['type'] in ('selector', 'urltest', 'direct'):
+        return
+    if node['type'] not in ('hysteria2', 'anytls', 'vmess', 'vless'):
         raise ValueError('unexpected protocol')
-    return match
+    tls = node['tls']
+    if not tls['enabled'] or tls.get('insecure') or tls.get('certificate_path'):
+        raise ValueError('expected verified TLS')
+    if node['type'] == 'hysteria2' and not tls.get('certificate'):
+        raise ValueError('missing embedded certificate')
+    if previous and tls['server_name'] != previous['tls']['server_name']:
+        raise ValueError('node identity changed')
+    auth = 'uuid' if node['type'] in ('vmess', 'vless') else 'password'
+    if not node['server'] or not node['server_port'] or not node[auth]:
+        raise ValueError('incomplete node')
 
 
 def merge(config, remote):
     inbound, = config['inbounds']
     if (inbound['type'], inbound['listen'], inbound['listen_port']) != ('mixed', '127.0.0.1', 2081):
         raise ValueError('unexpected local listener')
+    local = {n['tag']: n for n in config['outbounds']}
+    aliases = {k: v for k, v in LEGACY_TAGS.items() if v in local and k not in local}
+
+    def translate(value):
+        result = value.copy()
+        for key in ('tag', 'default', 'outbound', 'detour'):
+            if key in result:
+                result[key] = aliases.get(result[key], result[key])
+        if 'outbounds' in result:
+            result['outbounds'] = [aliases.get(t, t) for t in result['outbounds']]
+        if 'rules' in result:
+            result['rules'] = [translate(rule) for rule in result['rules']]
+        return result
+
+    nodes = [translate(n) for n in remote['outbounds']]
+    rules = [translate(rule) for rule in remote['route']['rules']]
+    tags = {n['tag'] for n in nodes}
+    if not rules or len(tags) != len(nodes) or not any('server' in n for n in nodes):
+        raise ValueError('incomplete subscription')
+    if not any(n['type'] == 'selector' and n['tag'] == config['route']['final'] for n in nodes):
+        raise ValueError('missing local selector')
+    for node in nodes:
+        previous = local.get(node['tag'])
+        validate_node(node, previous)
+        if node['type'] == 'selector' and previous and previous.get('default') in node['outbounds']:
+            node['default'] = previous['default']
+
     changed = []
-    for tag, (source, protocol) in NODES.items():
-        local = node(config['outbounds'], tag, protocol)
-        new = node(remote, source, protocol)
-        if new['tls']['server_name'] != local['tls']['server_name']:
-            raise ValueError('TLS identity changed')
-        fields = ('server', 'server_port', 'uuid' if protocol == 'vmess' else 'password')
-        for key in fields:
-            value = new[key]
-            if not value or type(value) is not type(local[key]):
-                raise ValueError('invalid node value')
-            if value != local[key]:
-                local[key] = value
-                changed.append(tag + '.' + key)
+    if nodes != config['outbounds']:
+        config['outbounds'] = nodes
+        changed.append('outbounds')
+    if rules != config['route']['rules']:
+        config['route']['rules'] = rules
+        changed.append('route.rules')
     return changed
 
 
@@ -117,7 +150,7 @@ def main():
         f.write(candidate)
         f.flush()
         check(f.name)
-    print('Validated six nodes. Changes:', ', '.join(changed) or 'none', flush=True)
+    print('Validated subscription. Changes:', ', '.join(changed) or 'none', flush=True)
     if changed and not dry:
         deploy(original, candidate)
         print('Updated and verified.', flush=True)
@@ -126,6 +159,7 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except Exception as exc:
-        print('Update failed:', type(exc).__name__, file=sys.stderr)
-        sys.exit(1)
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError, LookupError,
+            AttributeError, RuntimeError, OverflowError) as exc:
+        # Do not expose subscription contents in the systemd journal.
+        raise SystemExit(f'Update failed: {type(exc).__name__}') from None

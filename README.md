@@ -14,10 +14,17 @@
 
 两台机器共用 Atuin 设置和 Shell、systemd 用户服务的缓存与状态路径。Git 通过 `gh` 访问 GitHub 和 Gist。Home Manager 管理的 `~/.config/git/config` 只读，最后加载可选的 `~/.config/git/local.conf`。请在首次切换前把个人身份、地址重写和其他凭据助手单独保存在这个本机文件中，权限设为 0600。用 `git config --file ~/.config/git/local.conf` 修改个人设置，不要把这个文件加入仓库。
 
-安装脚本将 `hostname -s` 的结果转成小写，因此 `A800` 对应 `luke@a800`。遇到其他主机名时，脚本会在安装前退出。重新登录后，请显式指定对应的配置名：
+## 日常更新
 
-- h100：`home-manager switch --flake ~/.config/home-manager#luke@h100`
-- a800：`home-manager switch --flake ~/.config/home-manager#luke@a800`
+两台主机都运行 `bash ~/.config/home-manager/switch.sh`。脚本把短主机名转成小写，自动选择 `luke@h100` 或 `luke@a800`，遇到其他主机名会退出。
+
+构建成功后，脚本把激活任务交给独立的 systemd 用户服务。即使 Runner 或 SSH 连接中断，激活仍可继续。激活结束后，脚本会检查之前正在运行的 Amp Runner 和 REX，并尝试恢复已停止的服务。原本未运行的远程服务不会由脚本启动。
+
+如果连接中断，重新登录后先查看日志，确认最近一次激活的退出状态及服务检查结果，再决定是否重试：
+
+```sh
+journalctl --user -u home-manager-activate.service -e
+```
 
 两个入口构建同一份配置。Shell 只在个人 sing-box 监听 `127.0.0.1:2081` 时设置代理，不依赖系统级服务。
 
@@ -27,7 +34,7 @@ Shell 和 Agent 服务共用 `home.nix` 中的 PATH，依次查找 Nix Profile�
 
 ## 配置个人代理
 
-如需个人代理，请在本机准备 `~/.config/sing-box/config.json` 和 `~/.config/sing-box/subscription`（单行 HTTPS 地址）。目录权限设为 0700，文件设为 0600。不要把它们放进仓库或 Nix store。配置需要包含本地分流规则、六个节点和唯一的 mixed 入口 `127.0.0.1:2081`。不要启用 TUN 或控制端口。回环地址不限制本机其他账号访问。
+如需个人代理，请在本机准备 `~/.config/sing-box/config.json` 和 `~/.config/sing-box/subscription`（单行 HTTPS 地址）。目录权限设为 0700，文件设为 0600。不要把它们放进仓库或 Nix store。首次更新需要一份可用的配置，唯一的入口为 mixed `127.0.0.1:2081`，默认路由指向订阅中的选择器。不要启用 TUN 或控制端口。回环地址不限制本机其他账号访问。
 
 缺少配置时 systemd 跳过代理，缺少订阅时跳过更新。准备好文件后执行：
 
@@ -39,13 +46,15 @@ systemctl --user list-timers sing-box-update.timer
 curl --proxy http://127.0.0.1:2081 --noproxy '' -o /dev/null -w '%{http_code}\n' https://www.gstatic.com/generate_204
 ```
 
-预期返回 204。新 Bash 会话在个人代理监听后自动使用它。更新任务每天在本地时间 0、6、12、18 点后随机延迟最多五分钟执行。它只更新匹配节点的地址、端口和凭据。变更前后都检查连通性，变更后检查失败会恢复原配置。最近五份成功更新前的配置保存在 `~/.local/state/sing-box/`。Home Manager 回滚不会恢复私人配置。
+预期返回 204。新 Bash 会话在个人代理监听后自动使用它。更新任务每天在本地时间 0、6、12、18 点后随机延迟最多五分钟执行。它同步订阅中的节点、内嵌证书、代理组和路由规则，保留本机入口、DNS、规则集、默认路由和管理接口设置。已有节点沿用本机标签，选择器保留仍然可用的默认选项。
+
+配置无变化时，更新任务不会写入文件或重载服务。变更前后都检查连通性，变更后检查失败会恢复原配置。最近五份成功更新前的配置保存在 `~/.local/state/sing-box/`。Home Manager 回滚不会恢复私人配置。
 
 ## 恢复 Agent
 
-两台机器的 `bootstrap.sh` 都从官方发行包安装缺失的 Amp、REX 和 Pi（1.10.0），校验 SHA-256 并保留已有安装。日常 `home-manager switch` 只管理服务定义，不下载 Agent。`agents.nix` 保留 a800 的远程终端参数和 h100 的门户参数，Runner ID 取小写短主机名。
+两台机器的 `bootstrap.sh` 都从官方发行包安装缺失的 Amp、REX 和 Pi（1.10.0），校验 SHA-256 并保留已有安装。日常运行 `switch.sh` 只管理服务定义，不下载 Agent。`agents.nix` 保留 a800 的远程终端参数和 h100 的门户参数，Runner ID 取小写短主机名。
 
-如果已有手工安装的服务文件，请在独立 SSH 会话中执行 `home-manager switch`，加上 `-b before-agents` 备份冲突的普通文件。重启 Runner 会中断当前连接。
+如果已有手工安装的服务文件，请在独立 SSH 会话中执行 `HOME_MANAGER_BACKUP_EXT=before-agents bash ~/.config/home-manager/switch.sh`，备份冲突的普通文件。重启 Runner 会中断当前连接。
 
 首次安装不会自动启用远程访问。登录 Amp 后，按以下步骤启用 Runner。自启动链接指向 Home Manager 管理的服务文件，避免固定到某一代 Nix Store 路径。
 

@@ -5,6 +5,7 @@ Keep one reproducible user environment across a800, h100, and 3090. A change to 
 ## Principles for deciding what to change
 
 - Manage Luke’s account. Leave system services, other users’ settings, and project dependencies alone unless Luke explicitly expands the scope. If a prerequisite needs an administrator, identify it separately.
+- Prefer upstream defaults. Override a setting only for a current requirement. Leave default values unset so upgrades can pick up upstream changes.
 - Use the same configuration on every host by default. When migrating existing settings, trace each difference to a current requirement. If you cannot find one, propose a shared setting. Document the reason for any necessary exception next to the code that implements it.
 - Before a change removes a capability or expands access, tell Luke what each affected host would gain or lose and get his approval. Approval to unify the configuration does not settle which permissions to grant.
 - Make lasting changes in the repository. Edit the source that generates a file, then apply it. If a temporary repair was necessary, reconcile it with the source before calling the repair complete.
@@ -16,6 +17,7 @@ Keep one reproducible user environment across a800, h100, and 3090. A change to 
 
 ## Constraints on configuration changes
 
+- Keep Amp user settings at their defaults. Configure Terminal, Portal, and Secrets & Env Vars (`--amp-env`) in the shared Runner command in `agents.nix`. Do not duplicate these options in user settings or set `amp.proxy`: it can break local requests and Portal forwarding. `shell.sh` handles the login shell’s proxy.
 - Update `flake.lock` only when changing dependencies intentionally. Do not bump `home.stateVersion` as part of a package upgrade.
 - Keep the base `PATH` for Bash and agent services in `home.nix`. When editing `shell.sh`, preserve Nix access for noninteractive SSH commands, load interactive hooks only in interactive Bash, and keep an active Python virtual environment first on `PATH`.
 - When changing versions in `tools.nix`, check project constraints without editing project files. Activation needs network access to download missing versions. Before removing old versions, review `mise prune --dry-run` and check virtual environments. Preserve `~/.local/bin/mise` and `~/.local/bin/uv` while services call them directly.
@@ -52,7 +54,7 @@ If the new configuration is faulty, preserve unrelated work, restore the last kn
 
 ## Set up or adopt a machine
 
-- Register the lowercase short hostname in `flake.nix` and `agents/host.sh`. Reject unknown hosts. Use the hostname only to identify the Runner. Keep Terminal and Portal enabled together in the shared `agents.nix` launch command. Check that `tmux` is on the Runner’s `PATH` before enabling the service. After deployment, open Terminal and preview a local web app in Portal on each updated host.
+- Register the lowercase short hostname in `flake.nix` and `agents/host.sh`. Reject unknown hosts. Use the hostname only to identify the Runner. Check that `tmux` is on the Runner’s `PATH` before enabling the service. After deployment, verify all three options on the running process, open Terminal, and preview a local web app in Portal on each updated host.
 - Check for Ubuntu x86_64, user `luke`, home `/home/luke`, a working systemd user session, Bash, Git, curl, CA certificates, xz, and iproute2. Arrange download access before relying on the personal proxy. For a fresh single-user Nix install, ask an administrator to provide an empty `/nix` owned by `luke`. Never change ownership of an existing Nix installation. If services must survive logout, ask the administrator to enable lingering for `luke`.
 - Place the repository at `~/.config/home-manager`. Before activation, inspect existing files and services. Preserve personal Git settings in `~/.config/git/local.conf` with mode `0600`. Edit that file with `git config --file ~/.config/git/local.conf`; Home Manager generates the main Git configuration.
 - Run `bash ~/.config/home-manager/bootstrap.sh` as `luke`. It removes only a duplicate `~/.nix-profile` link created by that installation. Check backups ending in `.before-home-manager` for settings that still need migration. Resolve warnings about missing Git identity with Luke’s own settings, never a guessed identity. Check a fresh interactive login for Nix warnings.

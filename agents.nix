@@ -5,7 +5,7 @@ let
     set -eu
     source ${./agents/host.sh}
     exec "$HOME/.local/bin/amp" --no-tui --runner-id "$host" \
-      --remote-control-terminal --remote-control-portals
+      --remote-control-terminal --remote-control-portals --amp-env
   '';
   common = {
     Restart = "on-failure";

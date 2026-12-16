@@ -12,6 +12,7 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 | Home Manager | Applies the configuration to the user account. It installs everyday tools such as Git, sets up Bash, and defines background services. |
 | mise | Installs the default versions of Python, uv, Node.js, and pnpm. Projects can override these defaults. |
 | systemd | Runs Amp Runner, REX, and the personal proxy under the user account. It also schedules proxy updates. |
+| Amp Runner | Runs threads on the selected machine and provides Terminal and Portal. It fetches the secrets and environment variables that apply to each thread from Amp and makes them available to shell commands, MCP servers, and plugins. |
 
 ## Repository structure
 
@@ -24,7 +25,7 @@ Start with `flake.nix`. It points a800, h100, and 3090 to the same Home Manager 
 | File | Purpose |
 | --- | --- |
 | `tools.nix` | Selects the version of mise and the default versions of the tools it installs. |
-| `agents.nix` | Defines how systemd starts Amp Runner and REX and when it restarts them after a failure. |
+| `agents.nix` | Defines how systemd starts Amp Runner and REX. All three machines share the same Runner options and use their hostnames as Runner IDs. Amp user settings stay at their defaults. |
 | `sing-box.nix` | Defines the personal proxy service and schedules `update.py` to run every six hours. |
 | `shell.sh` | Supplies both `.profile` and `.bashrc`. It sets up the tools and proxy for SSH commands and adds history search to interactive Bash sessions. |
 

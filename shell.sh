@@ -43,6 +43,7 @@ fi
 
 if [ -n "${BASH_VERSION:-}" ] && [ "${-#*i}" != "$-" ]; then
   . /etc/skel/.bashrc
+  export EDITOR=vim VISUAL=vim
   HISTFILE="$HOME/.local/state/bash/history"
   eval "$(mise activate bash)"
   eval "$(direnv hook bash)"

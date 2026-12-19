@@ -1,4 +1,4 @@
-{ config, pkgs, emacs-config, ... }:
+{ config, pkgs, ... }:
 let
   inherit (config.xdg) cacheHome configHome dataHome stateHome;
   commandPath = builtins.concatStringsSep ":" [
@@ -9,8 +9,6 @@ let
   ];
   shell = pkgs.replaceVars ./shell.sh { inherit commandPath; };
   paths = {
-    EDITOR = "emacs";
-    VISUAL = "emacs";
     ATUIN_HOME = "${dataHome}/atuin";
     ATUIN_CONFIG_DIR = "${configHome}/atuin";
     LESSHISTFILE = "${stateHome}/lesshst";
@@ -37,23 +35,6 @@ in {
   xdg.configFile."nix/nix.conf".source = ./nix.conf;
 
   home.packages = with pkgs; [ gh git sqlite ruff shellcheck ];
-  programs.emacs = {
-    enable = true;
-    package = pkgs.emacs.override { withNativeCompilation = false; };
-  };
-  home.file.".emacs.d" = {
-    # load-file-name follows symlinks into the read-only store. Keep package
-    # state under ~/.emacs.d and load package.el even on the first startup.
-    source = pkgs.runCommand "emacs-config" { } ''
-      cp -r ${emacs-config} "$out"
-      chmod u+w "$out"
-      substituteInPlace "$out/init.el" \
-        --replace-fail '(setq user-init-file (or load-file-name (buffer-file-name)))' \
-          '(setq user-init-file (expand-file-name "init.el" user-emacs-directory))' \
-        --replace-fail "(require-init 'init-elpa)" "(require 'package) (require-init 'init-elpa)"
-    '';
-    recursive = true;
-  };
   home.file.".profile".source = shell;
   home.file.".bashrc".source = shell;
   programs.direnv = {

@@ -19,6 +19,7 @@ shell:
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
     initContent = lib.mkOrder 950 ''
+      export EDITOR=vim VISUAL=vim
       PROMPT='%n@%m:%~%# '
       eval "$(mise activate zsh)"
 

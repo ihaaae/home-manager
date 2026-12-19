@@ -16,7 +16,13 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 
 ## Repository structure
 
-Start with `flake.nix`. It points a800, h100, and 3090 to the same Home Manager configuration, `home.nix`. That file lists common packages, configures programs such as Git and Vim, and sets the order in which both shells and the agent services look for commands.
+All machines use `home.nix` for common packages, programs such as Git and Vim, and the command search order for shells and agent services. In `flake.nix`, a800, h100, and 3090 use `home`. Assign machines with a graphical desktop to `desktop`, as `pop-os` does, to include `desktop.nix`.
+
+### Desktop proxy
+
+`desktop.nix` sets the GNOME proxy settings and the systemd user environment to use sing-box at `127.0.0.1:2081`. Localhost and Tailscale domains bypass the proxy. Applications that ignore both settings still connect directly. Sign out and back in after the first activation so existing launchers inherit the settings.
+
+Unlike the shell, desktop applications keep their proxy settings when sing-box stops. Restore the subscription and start sing-box before relying on desktop network access.
 
 ### What the account includes
 
@@ -25,7 +31,7 @@ Start with `flake.nix`. It points a800, h100, and 3090 to the same Home Manager 
 | File | Purpose |
 | --- | --- |
 | `tools.nix` | Selects the version of mise and the default versions of the tools it installs. |
-| `agents.nix` | Defines how systemd starts Amp Runner and REX. All three machines share the same Runner options and use their hostnames as Runner IDs. Amp user settings stay at their defaults. |
+| `agents.nix` | Defines how systemd starts Amp Runner and REX. All machines share the same Runner options and use their hostnames as Runner IDs. Amp user settings stay at their defaults. |
 | `sing-box.nix` | Defines the personal proxy service and schedules `update.py` to run every six hours. |
 | `shell.sh` | Sets up Nix, command paths, and the proxy for both shells, including noninteractive SSH commands. It also initializes interactive Bash sessions. |
 | `zsh.nix` | Configures Ubuntu’s Zsh with completion, suggestions, syntax highlighting, mise, direnv, and Atuin. |

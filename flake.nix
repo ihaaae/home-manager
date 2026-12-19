@@ -9,16 +9,18 @@
 
   outputs = { nixpkgs, home-manager, ... }:
     let
-      home = home-manager.lib.homeManagerConfiguration {
+      makeHome = extraModules: home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        modules = [ ./home.nix ];
+        modules = [ ./home.nix ] ++ extraModules;
       };
+      home = makeHome [ ];
+      desktop = makeHome [ ./desktop.nix ];
     in {
       homeConfigurations = {
         "luke@a800" = home;
         "luke@h100" = home;
         "luke@3090" = home;
-        "luke@pop-os" = home;
+        "luke@pop-os" = desktop;
       };
     };
 }

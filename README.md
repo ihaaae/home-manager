@@ -28,7 +28,9 @@ On `pop-os`, COSMIC keeps the workstation running when idle on AC power so backg
 
 Unlike the shell, desktop applications keep their proxy settings when sing-box stops. Restore the subscription and start sing-box before relying on desktop network access.
 
-### Chinese input on desktop machines
+### Chinese fonts and input on desktop machines
+
+On `pop-os`, applications that use Fontconfig fall back to Noto CJK Simplified Chinese for Han characters in English text. Japanese, Korean and Traditional Chinese language tags select regional glyphs. Restart open applications after applying the configuration.
 
 Fcitx 5 starts with the graphical session. Press Ctrl+Space to switch between the US keyboard and Rime. On `pop-os`, Rime uses 小鹤音形 (Flypy). For example, type `uyu;` to select 实验室.
 

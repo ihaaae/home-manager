@@ -37,6 +37,27 @@
         "type": "github"
       }
     },
+    "monstar": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797038224,
+        "narHash": "sha256-J6MQtE9Epz6to6RWSBoLEN5OTr1XMCHdh4EfIq92vdY=",
+        "owner": "rockorager",
+        "repo": "monstar",
+        "rev": "593ba5cebb52a3ddee9a8a7a0671870963e28873",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rockorager",
+        "ref": "v1.5.0",
+        "repo": "monstar",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797089183,
@@ -57,6 +78,7 @@
       "inputs": {
         "emacs-config": "emacs-config",
         "home-manager": "home-manager",
+        "monstar": "monstar",
         "nixpkgs": "nixpkgs"
       }
     }

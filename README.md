@@ -24,6 +24,10 @@ Home Manager installs Emacs without native compilation and sets `EDITOR` and `VI
 
 `flake.lock` pins the configuration. Run `nix flake update emacs-config` in this repository to select a newer revision, then apply the configuration. Rolling back restores the managed files but leaves packages installed by Emacs in place.
 
+### Desktop terminal
+
+Home Manager sets [Monstar](https://github.com/rockorager/monstar) as the default terminal in COSMIC. Press Super+T to open it. COSMIC Terminal remains available in the launcher. Each activation sets the two terminal associations in `~/.config/mimeapps.list` without changing other defaults. Rolling back does not undo those associations.
+
 ### Workstation sleep
 
 On `pop-os`, COSMIC keeps the workstation running when idle on AC power so background jobs continue. The display still turns off after 15 minutes by default. Screen locking and manual suspend remain available.

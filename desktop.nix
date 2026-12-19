@@ -1,10 +1,25 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, monstar, ... }:
 let
   proxy = { host = "127.0.0.1"; port = 2081; };
   proxyUrl = "http://${proxy.host}:${toString proxy.port}";
   bypass = "localhost,127.0.0.1,::1,.ts.net,.tailscale.com";
+  terminal = monstar.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  desktopEntry = "applications/dev.rockorager.monstar.desktop";
+  icon = "icons/hicolor/scalable/apps/dev.rockorager.monstar.svg";
 in
 {
+  home.packages = [ terminal ];
+
+  xdg.configFile."cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions".text = ''
+    { Terminal: "${terminal}/bin/monstar" }
+  '';
+
+  # Keep mimeapps.list writable for other defaults set through COSMIC Settings.
+  home.activation.defaultTerminal = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ${pkgs.xdg-utils}/bin/xdg-mime default ${baseNameOf desktopEntry} \
+      x-scheme-handler/terminal application/x-terminal-emulator
+  '';
+
   # Keep workstation jobs running while COSMIC turns off the display.
   xdg.configFile."cosmic/com.system76.CosmicIdle/v1/suspend_on_ac_time".text = "None";
 
@@ -88,7 +103,14 @@ in
   ] (file: {
     target = "fcitx5/rime/${file}";
     source = ./flypy + "/${file}";
-  });
+  }) // {
+    # COSMIC searches neither the Nix profile's bin nor its share directory.
+    ${icon}.source = "${terminal}/share/${icon}";
+    ${desktopEntry}.source = pkgs.runCommand "monstar.desktop" { } ''
+      substitute ${terminal}/share/${desktopEntry} "$out" \
+        --replace-fail 'Exec=monstar' 'Exec=${terminal}/bin/monstar'
+    '';
+  };
 
   # Compare project versions, since Rime rewrites the local prism index.
   home.extraBuilderCommands = ''

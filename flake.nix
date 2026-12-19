@@ -1,6 +1,10 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    monstar = {
+      url = "github:rockorager/monstar/v1.5.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     emacs-config = {
       url = "github:ihaaae/emacs.d";
       flake = false;
@@ -11,11 +15,11 @@
     };
   };
 
-  outputs = { nixpkgs, home-manager, emacs-config, ... }:
+  outputs = { nixpkgs, home-manager, emacs-config, monstar, ... }:
     let
       makeHome = extraModules: home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        extraSpecialArgs = { inherit emacs-config; };
+        extraSpecialArgs = { inherit emacs-config monstar; };
         modules = [ ./home.nix ] ++ extraModules;
       };
       home = makeHome [ ];

@@ -24,6 +24,14 @@ All machines use `home.nix` for common packages, programs such as Git and Vim, a
 
 Unlike the shell, desktop applications keep their proxy settings when sing-box stops. Restore the subscription and start sing-box before relying on desktop network access.
 
+### Chinese input on desktop machines
+
+Fcitx 5 starts with the graphical session. Press Ctrl+Space to switch between the US keyboard and Rime. On `pop-os`, Rime uses 小鹤音形 (Flypy). For example, type `uyu;` to select 实验室.
+
+The repository includes the Flypy configuration, Lua scripts and dictionaries in `flypy/`. A new desktop needs no separate download. Keep the three `build/flypy.*.bin` files: the export lacks the main dictionary source, so Rime cannot rebuild it. Leave `flypy_full全码字.txt` under its original name to keep the optional table disabled.
+
+Home Manager updates each writable binary when its project version changes. It merges changes to `flypy/flypy_user.txt` with words added locally in `~/.local/share/fcitx5/rime/flypy_user.txt`. If the edits conflict, activation stops and leaves the local dictionary intact. Back it up before resolving conflicts. Git and Home Manager generations do not contain your local additions.
+
 ### What the account includes
 
 `home.nix` imports four modules and uses a shared shell startup script.

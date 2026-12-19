@@ -1,12 +1,31 @@
-{ ... }:
+{ config, lib, pkgs, ... }:
 let
   proxy = { host = "127.0.0.1"; port = 2081; };
   proxyUrl = "http://${proxy.host}:${toString proxy.port}";
   bypass = "localhost,127.0.0.1,::1,.ts.net,.tailscale.com";
 in
 {
+  i18n.inputMethod = {
+    enable = true;
+    type = "fcitx5";
+    fcitx5 = {
+      waylandFrontend = true;
+      addons = [ pkgs.fcitx5-rime ];
+      settings.inputMethod = {
+        GroupOrder."0" = "Default";
+        "Groups/0" = {
+          Name = "Default";
+          "Default Layout" = "us";
+          DefaultIM = "rime";
+        };
+        "Groups/0/Items/0".Name = "keyboard-us";
+        "Groups/0/Items/1".Name = "rime";
+      };
+    };
+  };
+
   # Desktop launchers can start applications without sourcing the login shell.
-  systemd.user.sessionVariables = {
+  systemd.user.sessionVariables = config.i18n.inputMethod.fcitx5.sessionVariables // {
     http_proxy = proxyUrl;
     https_proxy = proxyUrl;
     all_proxy = proxyUrl;
@@ -26,4 +45,46 @@ in
     "system/proxy/https" = proxy;
     "system/proxy/socks" = proxy;
   };
+
+  xdg.dataFile = lib.genAttrs [
+    "default.custom.yaml" "flypy.schema.yaml" "flypydz.dict.yaml" "flypydz.schema.yaml"
+    "flypy_sys.txt" "flypy_top.txt" "flypy_full全码字.txt"
+    "rime.lua" "lua/calculator_translator.lua" "lua/OJC/add_word.lua" "lua/OJC/add_word_filter.lua"
+  ] (file: {
+    target = "fcitx5/rime/${file}";
+    source = ./flypy + "/${file}";
+  });
+
+  # Compare project versions, since Rime rewrites the local prism index.
+  home.extraBuilderCommands = ''
+    ln -s ${./flypy} "$out/flypy"
+  '';
+
+  home.activation.installFlypy = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
+    rime=${config.xdg.dataHome}/fcitx5/rime
+    previous="''${oldGenPath:-$newGenPath}/flypy"
+    current="$newGenPath/flypy"
+    run mkdir -p -m 700 "$rime" "$rime/build"
+
+    # Lua writes directly to this file. Never put its local edits in the store.
+    words="$rime/flypy_user.txt"
+    if [[ ! -e $words && ! -L $words ]]; then
+      run install -m 600 "$current/flypy_user.txt" "$words"
+    elif [[ -f $previous/flypy_user.txt ]] && ! cmp -s "$previous/flypy_user.txt" "$current/flypy_user.txt"; then
+      merged=$(mktemp "$rime/.flypy_user.XXXXXX")
+      if ! ${pkgs.git}/bin/git merge-file -p "$words" "$previous/flypy_user.txt" "$current/flypy_user.txt" > "$merged"; then
+        rm -f "$merged"
+        echo "Cannot merge Flypy changes. Back up $words, copy $current/flypy_user.txt there, retry activation, then restore your local entries." >&2
+        exit 1
+      fi
+      run mv -T "$merged" "$words"
+      rm -f "$merged"
+    fi
+
+    for file in build/flypy.{prism,reverse,table}.bin; do
+      if [[ ! -e $rime/$file ]] || ! cmp -s "$previous/$file" "$current/$file"; then
+        run install -m 600 "$current/$file" "$rime/$file"
+      fi
+    done
+  '';
 }

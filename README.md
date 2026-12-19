@@ -9,25 +9,28 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 | Component | Role |
 | --- | --- |
 | Nix | Builds the software and configuration described in this repository. |
-| Home Manager | Applies the configuration to the user account. It installs everyday tools such as Git, sets up Bash, and defines background services. |
+| Home Manager | Applies the configuration to the user account. It installs everyday tools such as Git, configures Bash and Zsh, and defines background services. |
 | mise | Installs the default versions of Python, uv, Node.js, and pnpm. Projects can override these defaults. |
 | systemd | Runs Amp Runner, REX, and the personal proxy under the user account. It also schedules proxy updates. |
 | Amp Runner | Runs threads on the selected machine and provides Terminal and Portal. It fetches the secrets and environment variables that apply to each thread from Amp and makes them available to shell commands, MCP servers, and plugins. |
 
 ## Repository structure
 
-Start with `flake.nix`. It points a800, h100, and 3090 to the same Home Manager configuration, `home.nix`. That file lists common packages, configures programs such as Git and Vim, and sets the order in which Bash and the agent services look for commands.
+Start with `flake.nix`. It points a800, h100, and 3090 to the same Home Manager configuration, `home.nix`. That file lists common packages, configures programs such as Git and Vim, and sets the order in which both shells and the agent services look for commands.
 
 ### What the account includes
 
-`home.nix` imports three modules and uses a shared Bash startup script.
+`home.nix` imports four modules and uses a shared shell startup script.
 
 | File | Purpose |
 | --- | --- |
 | `tools.nix` | Selects the version of mise and the default versions of the tools it installs. |
 | `agents.nix` | Defines how systemd starts Amp Runner and REX. All three machines share the same Runner options and use their hostnames as Runner IDs. Amp user settings stay at their defaults. |
 | `sing-box.nix` | Defines the personal proxy service and schedules `update.py` to run every six hours. |
-| `shell.sh` | Supplies both `.profile` and `.bashrc`. It sets up the tools and proxy for SSH commands and adds history search to interactive Bash sessions. |
+| `shell.sh` | Sets up Nix, command paths, and the proxy for both shells, including noninteractive SSH commands. It also initializes interactive Bash sessions. |
+| `zsh.nix` | Configures Ubuntu’s Zsh with completion, suggestions, syntax highlighting, mise, direnv, and Atuin. |
+
+Home Manager leaves the account’s login shell unchanged. If Ubuntu’s `zsh` package is installed, run `zsh -l` to try it and `exit` to return to Bash. Both shells use Ctrl+R to search the same Atuin history. Each keeps its own native history under `~/.local/state/`.
 
 ### How changes take effect
 

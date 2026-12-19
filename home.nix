@@ -19,7 +19,7 @@ let
     WGETRC = "${configHome}/wget/wgetrc";
   };
 in {
-  imports = [ (import ./agents.nix commandPath) ./sing-box.nix ./tools.nix ];
+  imports = [ (import ./agents.nix commandPath) (import ./zsh.nix shell) ./sing-box.nix ./tools.nix ];
   systemd.user.tmpfiles.rules = [
     "d %h/.local/state/atuin/logs 0700 - - -"
     "d %h/.local/state/bash 0700 - - -"
@@ -43,6 +43,7 @@ in {
   };
   programs.atuin = {
     enable = true;
+    flags = [ "--disable-up-arrow" "--disable-ai" ];
     settings = {
       auto_sync = false;
       update_check = false;

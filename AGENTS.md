@@ -19,7 +19,8 @@ Keep one reproducible user environment across a800, h100, and 3090. A change to 
 
 - Keep Amp user settings at their defaults. Configure Terminal, Portal, and Secrets & Env Vars (`--amp-env`) in the shared Runner command in `agents.nix`. Do not duplicate these options in user settings or set `amp.proxy`: it can break local requests and Portal forwarding. `shell.sh` handles the login shell’s proxy.
 - Update `flake.lock` only when changing dependencies intentionally. Do not bump `home.stateVersion` as part of a package upgrade.
-- Keep the base `PATH` for Bash and agent services in `home.nix`. When editing `shell.sh`, preserve Nix access for noninteractive SSH commands, load interactive hooks only in interactive Bash, and keep an active Python virtual environment first on `PATH`.
+- Keep the base `PATH` for Bash, Zsh, and agent services in `home.nix`. Both shells source `shell.sh`. Preserve Nix and proxy access for noninteractive SSH commands, load interactive hooks only in the corresponding interactive shell, and keep an active Python virtual environment first on `PATH`.
+- Use Ubuntu’s Zsh. Before activation, check for conflicts in `~/.zshenv` and `~/.config/zsh/`. Changing the login shell requires separate approval. Keep login Bash working because `activate.sh` uses it to install agents.
 - When changing versions in `tools.nix`, check project constraints without editing project files. Activation needs network access to download missing versions. Before removing old versions, review `mise prune --dry-run` and check virtual environments. Preserve `~/.local/bin/mise` and `~/.local/bin/uv` while services call them directly.
 - Check `amp --version`, `rex version`, and `pi --version` before an upgrade. Every successful activation runs `agents/install.sh`. Update the release and SHA-256 together. REX and Pi use exact releases; Amp uses a minimum build so its own updater can install newer releases. Replaced binaries or links have a `.previous` backup beside them. Home Manager does not roll them back.
 
@@ -41,7 +42,7 @@ NIX_CONFIG="$(cat nix.conf)" nix build --no-write-lock-file --no-link --print-ou
 
 ### Check what actually runs
 
-- For shell or tool changes, open a fresh login shell and check executable paths and versions. Test a noninteractive SSH command if startup changed. Check project overrides and an active virtual environment when changing tool resolution.
+- For shell or tool changes, check executable paths and versions in fresh Bash and Zsh login sessions where installed. Test a noninteractive SSH command if startup changed. Check project overrides and an active virtual environment after changing directories and returning to the prompt.
 - For service changes, compare `systemctl --user is-active` for each affected unit with its expected state. Check that the running process uses the intended executable and that the remote connection actually works. Leave previously disabled remote access disabled.
 - For proxy changes, run the connectivity check below and verify proxy settings in a new Bash session. A successful build cannot establish connectivity.
 - Report which revision you built, which hosts you activated, and what you verified on each. Mark untested hosts explicitly. A simulated hostname only tests the selection logic.

@@ -18,6 +18,12 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 
 All machines use `home.nix` for common packages, programs such as Git and Vim, and the command search order for shells and agent services. In `flake.nix`, a800, h100, and 3090 use `home`. Assign machines with a graphical desktop to `desktop`, as `pop-os` does, to include `desktop.nix`.
 
+### Default editor
+
+Home Manager installs Emacs without native compilation and sets `EDITOR` and `VISUAL` to `emacs`. It links individual files from [ihaaae/emacs.d](https://github.com/ihaaae/emacs.d) into `~/.emacs.d/` so Emacs can install packages there on first launch. That first launch needs network access. Back up any existing `~/.emacs` or `~/.emacs.d/` before switching to this setup.
+
+`flake.lock` pins the configuration. Run `nix flake update emacs-config` in this repository to select a newer revision, then apply the configuration. Rolling back restores the managed files but leaves packages installed by Emacs in place.
+
 ### Workstation sleep
 
 On `pop-os`, COSMIC keeps the workstation running when idle on AC power so background jobs continue. The display still turns off after 15 minutes by default. Screen locking and manual suspend remain available.

@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "emacs-config": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797561063,
+        "narHash": "sha256-lRcHMS6Yiv0Z0z5AYehBkWzwrvcJFQnoX28aHH/AblE=",
+        "owner": "ihaaae",
+        "repo": "emacs.d",
+        "rev": "19cd666cd81c92db6dc12b69dd9bbca0e931e9b3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ihaaae",
+        "repo": "emacs.d",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -39,6 +55,7 @@
     },
     "root": {
       "inputs": {
+        "emacs-config": "emacs-config",
         "home-manager": "home-manager",
         "nixpkgs": "nixpkgs"
       }

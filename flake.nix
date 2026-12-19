@@ -1,16 +1,21 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    emacs-config = {
+      url = "github:ihaaae/emacs.d";
+      flake = false;
+    };
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
-  outputs = { nixpkgs, home-manager, ... }:
+  outputs = { nixpkgs, home-manager, emacs-config, ... }:
     let
       makeHome = extraModules: home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        extraSpecialArgs = { inherit emacs-config; };
         modules = [ ./home.nix ] ++ extraModules;
       };
       home = makeHome [ ];

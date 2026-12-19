@@ -5,6 +5,41 @@ let
   bypass = "localhost,127.0.0.1,::1,.ts.net,.tailscale.com";
 in
 {
+  # Keep workstation jobs running while COSMIC turns off the display.
+  xdg.configFile."cosmic/com.system76.CosmicIdle/v1/suspend_on_ac_time".text = "None";
+
+  # Pop!_OS loads user rules before its Latin defaults and JP-first CJK list.
+  xdg.configFile."fontconfig/conf.d/50-cjk.conf".text = let
+    fallback = family: latin: cjk: let
+      regional = lang: region: ''
+        <match>
+          <test name="lang" compare="contains"><string>${lang}</string></test>
+          <test name="family"><string>${cjk} SC</string></test>
+          <edit name="family" mode="prepend" binding="weak"><string>${cjk} ${region}</string></edit>
+        </match>
+      '';
+    in ''
+      <alias>
+        <family>${family}</family>
+        <prefer>
+          <family>${latin}</family>
+          <family>${cjk} SC</family>
+        </prefer>
+      </alias>
+      ${regional "ja" "JP"}
+      ${regional "ko" "KR"}
+      ${regional "zh-hant" "TC"}
+    '';
+  in ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+    <fontconfig>
+      ${fallback "sans-serif" "Noto Sans" "Noto Sans CJK"}
+      ${fallback "serif" "Noto Serif" "Noto Serif CJK"}
+      ${fallback "monospace" "DejaVu Sans Mono" "Noto Sans Mono CJK"}
+    </fontconfig>
+  '';
+
   i18n.inputMethod = {
     enable = true;
     type = "fcitx5";

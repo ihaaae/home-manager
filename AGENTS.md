@@ -42,6 +42,8 @@ NIX_CONFIG="$(cat nix.conf)" nix build --no-write-lock-file --no-link --print-ou
 
 ### Check what actually runs
 
+On `pop-os`, keep Helium downloads after sing-box setup. When updating Helium in `agents/install.sh`, verify the official archive signature and update the version and SHA-256 together. A system copy can mask a failed user installation: check that `helium` and the user’s `helium.desktop` both use `~/.local/bin/helium` and that `xdg-settings check default-web-browser helium.desktop` prints `yes`.
+
 - For shell or tool changes, check executable paths and versions in fresh Bash and Zsh login sessions where installed. Test a noninteractive SSH command if startup changed. Check project overrides and an active virtual environment after changing directories and returning to the prompt.
 - For service changes, compare `systemctl --user is-active` for each affected unit with its expected state. Check that the running process uses the intended executable and that the remote connection actually works. Leave previously disabled remote access disabled.
 - For proxy changes, run the connectivity check below and verify proxy settings in a new Bash session. A successful build cannot establish connectivity.
@@ -62,6 +64,9 @@ If the new configuration is faulty, preserve unrelated work, restore the last kn
 - When adopting hand-written agent units on an existing installation, inspect conflicts first. From an independent SSH session, use `HOME_MANAGER_BACKUP_EXT=before-agents bash ~/.config/home-manager/switch.sh` to retain conflicting regular files. Keep the backups until you verify the replacement.
 
 ## Enable remote services only on request
+
+- Tailscale is a system-wide exception. Run `bash ~/.config/home-manager/install-tailscale.sh` only on requested hosts, outside Home Manager. Check for an existing enrollment first: starting `tailscaled` can reconnect the host. Keep a connection independent of Tailscale during upgrades.
+- For upgrades, verify the official Ubuntu package index against Tailscale’s signed `InRelease` and update the version and SHA-256 together. Verify `tailscaled.service` is enabled and active, then ask Luke to sign in privately if needed and confirm connectivity with `tailscale status`.
 
 Sign in to Amp before enabling Runner. For REX, first confirm the Tailscale network and the access allowed by `agents.nix`. Run the following for the requested service only, substituting `rex.service` for `amp-runner.service` when appropriate. The relative link follows the managed unit across generations.
 

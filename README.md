@@ -1,6 +1,6 @@
 # Linux user environment
 
-This repository uses Nix and Home Manager to manage one user’s environment across multiple Linux machines. Each machine shares the same command-line tools and terminal settings. The configuration does not change Ubuntu’s system settings, other users’ accounts, or individual projects.
+This repository uses Nix and Home Manager to manage one user’s environment across multiple Linux machines. Each machine shares the same command-line tools and terminal settings. A separate installer manages Tailscale system-wide. Home Manager leaves system services, other users’ accounts, and individual projects alone.
 
 This repository has no continuous integration (CI). Pushing changes to GitHub does not run checks or update any machine. Each machine picks up changes when you apply the configuration there.
 
@@ -27,6 +27,12 @@ Home Manager installs Emacs without native compilation and sets `EDITOR` and `VI
 ### Desktop terminal
 
 Home Manager sets [Monstar](https://github.com/rockorager/monstar) as the default terminal in COSMIC. Press Super+T to open it. COSMIC Terminal remains available in the launcher. Each activation sets the two terminal associations in `~/.config/mimeapps.list` without changing other defaults. Rolling back does not undo those associations.
+
+### Desktop browser
+
+On `pop-os`, `switch.sh` installs [Helium](https://github.com/imputnet/helium-linux/releases) under `~/.local/opt` and sets it as the default browser. The first installation and version changes download the official binary archive through sing-box and verify its SHA-256. If the proxy is unavailable, start sing-box and run `switch.sh` again.
+
+The user installation takes precedence over any system copy. It needs no `sudo` and receives updates through this repository, independently of APT. Rolling back Home Manager leaves the browser, launcher and default associations in place.
 
 ### Workstation sleep
 
@@ -71,7 +77,7 @@ On a new machine, `bootstrap.sh` installs Nix if needed, runs `switch.sh`, and c
 | `switch.sh` | Builds the configuration for the current machine and starts `activate.sh` independently of the terminal, so a dropped connection won’t interrupt activation. |
 | `activate.sh` | Applies the new configuration and tries to restart Amp Runner or REX if activation stopped a previously running service. |
 | `agents/host.sh` | Checks that the machine is supported and converts its short hostname to lowercase for the configuration name and Runner ID. |
-| `agents/install.sh` | Installs the selected REX and Pi releases and upgrades older copies of Amp. Amp can update itself between deployments. |
+| `agents/install.sh` | Installs the selected REX and Pi releases, installs Helium on `pop-os`, and upgrades older copies of Amp. Amp can update itself between deployments. |
 | `update.py` | Creates the personal proxy configuration from a subscription. Later updates refresh servers and routing rules while keeping local settings. |
 
 ### Supporting files
@@ -92,6 +98,14 @@ The repository does not restore private settings or data. To complete setup:
 - Restore any projects or history you want to keep.
 - Provide the private subscription URL to set up the proxy. Restore a previous configuration only if you want to keep local customizations.
 
+### System-wide Tailscale
+
+REX uses the host’s Tailscale connection. On each machine that needs it, run `bash ~/.config/home-manager/install-tailscale.sh` as `luke`. The script downloads the pinned Ubuntu package, checks its SHA-256, then uses `sudo` to install it and enable `tailscaled` at boot. It starts the service immediately. Existing devices can reconnect with their saved settings.
+
+On a new device, run `sudo tailscale up` and follow the sign-in link privately. Check `tailscale status` before enabling REX separately. The installer does not enable REX, Tailscale SSH, subnet routing or exit node advertising.
+
+Run the same script after a version change. Upgrades can interrupt Tailscale connections, so use a console or an independent SSH connection. Neither `bootstrap.sh` nor `switch.sh` runs this privileged step.
+
 ## Rollback
 
-Switching to an earlier Home Manager configuration can restore managed settings. It does not roll back the separately installed agent binaries or private files, and it cannot recover lost work.
+Switching to an earlier Home Manager configuration can restore managed settings. It does not roll back Tailscale, its device identity, the separately installed agent binaries or private files, and it cannot recover lost work.

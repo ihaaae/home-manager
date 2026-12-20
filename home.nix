@@ -1,4 +1,4 @@
-{ config, pkgs, emacs-config, ... }:
+{ config, lib, pkgs, ... }:
 let
   inherit (config.xdg) cacheHome configHome dataHome stateHome;
   commandPath = builtins.concatStringsSep ":" [
@@ -41,19 +41,28 @@ in {
     enable = true;
     package = pkgs.emacs.override { withNativeCompilation = false; };
   };
-  home.file.".emacs.d" = {
-    # load-file-name follows symlinks into the read-only store. Keep package
-    # state under ~/.emacs.d and load package.el even on the first startup.
-    source = pkgs.runCommand "emacs-config" { } ''
-      cp -r ${emacs-config} "$out"
-      chmod u+w "$out"
-      substituteInPlace "$out/init.el" \
-        --replace-fail '(setq user-init-file (or load-file-name (buffer-file-name)))' \
-          '(setq user-init-file (expand-file-name "init.el" user-emacs-directory))' \
-        --replace-fail "(require-init 'init-elpa)" "(require 'package) (require-init 'init-elpa)"
-    '';
-    recursive = true;
-  };
+  # Fetch before linkGeneration removes the old managed files. A failed clone
+  # must leave the working configuration in place.
+  home.activation.cloneEmacs = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
+    emacsDir="$HOME/.emacs.d"
+    emacsClone=
+    if [[ ! -v DRY_RUN && ! -L "$emacsDir" && ! -e "$emacsDir/.git" ]] &&
+       [[ ! -e "$emacsDir" || ( -v oldGenPath && -L "$oldGenPath/home-files/.emacs.d/init.el" ) ]]; then
+      emacsClone=$(mktemp -d "$HOME/.emacs-clone.XXXXXXXX")
+      if ! ${pkgs.git}/bin/git clone https://github.com/ihaaae/emacs.d "$emacsClone"; then
+        rm -rf "$emacsClone"
+        exit 1
+      fi
+    fi
+  '';
+  home.activation.installEmacsConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if [[ -n "$emacsClone" ]]; then
+      # Preserve installed packages, Customize settings and any local files.
+      run mkdir -p "$emacsDir"
+      run cp -R --update=none "$emacsClone/." "$emacsDir/"
+      run rm -rf "$emacsClone"
+    fi
+  '';
   home.file.".profile".source = shell;
   home.file.".bashrc".source = shell;
   programs.direnv = {

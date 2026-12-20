@@ -20,9 +20,9 @@ All machines use `home.nix` for common packages, programs such as Git and Vim, a
 
 ### Default editor
 
-Home Manager installs Emacs without native compilation and sets `EDITOR` and `VISUAL` to `emacs`. It links individual files from [ihaaae/emacs.d](https://github.com/ihaaae/emacs.d) into `~/.emacs.d/` so Emacs can install packages there on first launch. That first launch needs network access. Back up any existing `~/.emacs` or `~/.emacs.d/` before switching to this setup.
+Home Manager installs Emacs without native compilation and sets `EDITOR` and `VISUAL` to `emacs`. If `~/.emacs.d` is missing, activation clones [ihaaae/emacs.d](https://github.com/ihaaae/emacs.d) there. When upgrading from the old managed links, activation downloads the repository before removing the links and keeps local files and installed packages. Other existing directories stay untouched. The initial clone and first package installation need network access.
 
-`flake.lock` pins the configuration. Run `nix flake update emacs-config` in this repository to select a newer revision, then apply the configuration. Rolling back restores the managed files but leaves packages installed by Emacs in place.
+Edit the checkout directly and use `git -C ~/.emacs.d pull --ff-only` to update it. Home Manager does not update or roll back the checkout. Before returning to a generation that managed Emacs files, move the checkout aside to avoid file conflicts.
 
 ### Desktop terminal
 

@@ -54,6 +54,41 @@ class SubscriptionSetup(unittest.TestCase):
         self.assertEqual(json.loads(self.config.read_bytes()), local)
         self.probe.assert_called_once()
 
+    def test_update_adds_missing_rule_sets_once_and_keeps_local_sources(self):
+        existing = {'type': 'remote', 'tag': 'geosite-cn', 'format': 'binary',
+                    'url': 'https://example.invalid/cn.srs'}
+        self.remote['route']['rule_set'] = [existing]
+        exception = {'domain_suffix': 'github.com', 'outbound': 'proxy'}
+        cn = {'clash_mode': 'Rule', 'rule_set': 'geosite-cn', 'outbound': 'direct'}
+        fallback = self.remote['route']['rules'][0]
+        self.remote['route']['rules'] = [exception, cn, fallback]
+        update.main()
+        self.assertEqual(json.loads(self.config.read_bytes())['route']['rules'], [exception, cn, fallback])
+        domestic = {'type': 'remote', 'tag': 'sukka-domestic', 'format': 'source',
+                    'url': 'https://example.invalid/domestic.json'}
+        self.remote['route']['rule_set'] = [dict(existing, url='https://example.invalid/new.srs'), domestic]
+        update.main()
+        route = json.loads(self.config.read_bytes())['route']
+        self.assertEqual(route['rule_set'], [existing, domestic])
+        self.assertEqual(route['rules'], [exception, dict(cn, rule_set='sukka-domestic'), cn, fallback])
+        before = self.config.stat().st_ino
+        update.main()
+        self.assertEqual(self.config.stat().st_ino, before)
+
+    def test_update_rejects_unsafe_rule_sets_before_reload(self):
+        update.main()
+        before = self.config.read_bytes()
+        self.run_command.reset_mock()
+        for source in [{'type': 'local', 'path': '/tmp/list'},
+                       {'type': 'remote', 'url': 'http://example.invalid/list'},
+                       {'type': 'remote', 'url': 'https://example.invalid/list', 'path': '/tmp/list'}]:
+            with self.subTest(source=source):
+                self.remote['route']['rule_set'] = [dict(source, tag='new')]
+                with self.assertRaises(ValueError):
+                    update.main()
+                self.assertEqual(self.config.read_bytes(), before)
+                self.run_command.assert_not_called()
+
     def test_failed_first_start_allows_retry(self):
         self.probe.side_effect = RuntimeError('offline')
         with self.assertRaises(RuntimeError):

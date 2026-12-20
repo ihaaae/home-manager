@@ -57,10 +57,6 @@ def validate_node(node, previous):
 def initial_config(remote):
     # Import routing data only. The subscription cannot choose listeners, APIs or files.
     route = remote['route']
-    for rule_set in route['rule_set']:
-        if (rule_set['type'] != 'remote' or not rule_set['url'].startswith('https://')
-                or rule_set.keys() - {'tag', 'type', 'format', 'url'}):
-            raise ValueError('expected HTTPS rule set')
     dns = remote['dns']
     if not dns['servers'] or any(s['type'] not in ('udp', 'tcp', 'tls', 'https')
                                  or s.keys() - {'type', 'tag', 'server', 'server_port'}
@@ -70,7 +66,7 @@ def initial_config(remote):
         'inbounds': [{'type': 'mixed', 'tag': 'mixed-in', 'listen': '127.0.0.1', 'listen_port': 2081}],
         'dns': dns,
         'outbounds': [],
-        'route': {'final': route['final'], 'rules': [], 'rule_set': route['rule_set'],
+        'route': {'final': route['final'], 'rules': [], 'rule_set': [],
                   'default_domain_resolver': route['default_domain_resolver'], 'auto_detect_interface': True},
         'experimental': {'cache_file': {'enabled': True}, 'clash_api': {'default_mode': 'Rule'}},
     }
@@ -108,6 +104,26 @@ def merge(config, remote):
             node['default'] = previous['default']
 
     changed = []
+    local_sets = config['route'].setdefault('rule_set', [])
+    local_tags = {source['tag'] for source in local_sets}
+    additions = []
+    for source in remote['route']['rule_set']:
+        if (source['type'] != 'remote' or not source['url'].startswith('https://')
+                or source.keys() - {'tag', 'type', 'format', 'url'}):
+            raise ValueError('expected HTTPS rule set')
+        if source['tag'] not in local_tags:
+            additions.append(source)
+    if additions:
+        local_sets.extend(additions)
+        changed.append('route.rule_set')
+
+    # Older clients copy rules without importing new sets, so DMIT publishes only the definition.
+    cn = {'clash_mode': 'Rule', 'rule_set': 'geosite-cn', 'outbound': 'direct'}
+    domestic = dict(cn, rule_set='sukka-domestic')
+    if (cn in rules and domestic not in rules
+            and any(source['tag'] == 'sukka-domestic' for source in remote['route']['rule_set'])):
+        rules.insert(rules.index(cn), domestic)
+
     if nodes != config['outbounds']:
         config['outbounds'] = nodes
         changed.append('outbounds')

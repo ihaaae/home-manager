@@ -38,7 +38,9 @@ The user installation takes precedence over any system copy. It needs no `sudo` 
 
 On `pop-os`, COSMIC keeps the workstation running when idle on AC power so background jobs continue. The display still turns off after 15 minutes by default. Screen locking and manual suspend remain available.
 
-### Desktop proxy
+### Personal proxy
+
+The updater adds missing HTTPS rule sets and keeps existing local sources. DMIT publishes the Sukka domestic domain list without a routing rule so older clients can still refresh their subscriptions. In Rule mode, the updated client checks explicit exceptions first, then sends domains on the Sukka list directly before checking the existing mainland China domain and IP lists. Global and Direct modes keep their previous behavior.
 
 `desktop.nix` sets the GNOME proxy settings and the systemd user environment to use sing-box at `127.0.0.1:2081`. Localhost and Tailscale domains bypass the proxy. Applications that ignore both settings still connect directly. Sign out and back in after the first activation so existing launchers inherit the settings.
 

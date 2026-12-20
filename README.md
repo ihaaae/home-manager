@@ -1,6 +1,6 @@
 # Linux user environment
 
-This repository uses Nix and Home Manager to manage one user’s environment across multiple Linux machines. Each machine shares the same command-line tools and terminal settings. A separate installer manages Tailscale system-wide. Home Manager leaves system services, other users’ accounts, and individual projects alone.
+This repository uses Nix and Home Manager to manage one user’s environment across multiple Linux machines. Each machine shares the same command-line tools and terminal settings. The configuration does not change Ubuntu’s system settings, other users’ accounts, or individual projects.
 
 This repository has no continuous integration (CI). Pushing changes to GitHub does not run checks or update any machine. Each machine picks up changes when you apply the configuration there.
 
@@ -98,14 +98,6 @@ The repository does not restore private settings or data. To complete setup:
 - Restore any projects or history you want to keep.
 - Provide the private subscription URL to set up the proxy. Restore a previous configuration only if you want to keep local customizations.
 
-### System-wide Tailscale
-
-REX uses the host’s Tailscale connection. On each machine that needs it, run `bash ~/.config/home-manager/install-tailscale.sh` as `luke`. The script downloads the pinned Ubuntu package, checks its SHA-256, then uses `sudo` to install it and enable `tailscaled` at boot. It starts the service immediately. Existing devices can reconnect with their saved settings.
-
-On a new device, run `sudo tailscale up` and follow the sign-in link privately. Check `tailscale status` before enabling REX separately. The installer does not enable REX, Tailscale SSH, subnet routing or exit node advertising.
-
-Run the same script after a version change. Upgrades can interrupt Tailscale connections, so use a console or an independent SSH connection. Neither `bootstrap.sh` nor `switch.sh` runs this privileged step.
-
 ## Rollback
 
-Switching to an earlier Home Manager configuration can restore managed settings. It does not roll back Tailscale, its device identity, the separately installed agent binaries or private files, and it cannot recover lost work.
+Switching to an earlier Home Manager configuration can restore managed settings. It does not roll back the separately installed agent binaries or private files, and it cannot recover lost work.

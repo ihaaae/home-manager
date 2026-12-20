@@ -65,9 +65,6 @@ If the new configuration is faulty, preserve unrelated work, restore the last kn
 
 ## Enable remote services only on request
 
-- Tailscale is a system-wide exception. Run `bash ~/.config/home-manager/install-tailscale.sh` only on requested hosts, outside Home Manager. Check for an existing enrollment first: starting `tailscaled` can reconnect the host. Keep a connection independent of Tailscale during upgrades.
-- For upgrades, verify the official Ubuntu package index against Tailscale’s signed `InRelease` and update the version and SHA-256 together. Verify `tailscaled.service` is enabled and active, then ask Luke to sign in privately if needed and confirm connectivity with `tailscale status`.
-
 Sign in to Amp before enabling Runner. For REX, first confirm the Tailscale network and the access allowed by `agents.nix`. Run the following for the requested service only, substituting `rex.service` for `amp-runner.service` when appropriate. The relative link follows the managed unit across generations.
 
 ```bash

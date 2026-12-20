@@ -10,6 +10,11 @@ in
 {
   home.packages = [ terminal ];
 
+  # COSMIC requires workspace_mode even when using its default.
+  xdg.configFile."cosmic/com.system76.CosmicComp/v1/workspaces".text = ''
+    (workspace_mode: OutputBound, workspace_wraparound: false)
+  '';
+
   xdg.configFile."cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions".text = ''
     { Terminal: "${terminal}/bin/monstar" }
   '';

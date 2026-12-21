@@ -36,7 +36,7 @@ in {
   nix.assumeXdg = true;
   xdg.configFile."nix/nix.conf".source = ./nix.conf;
 
-  home.packages = with pkgs; [ gh git sqlite ruff shellcheck ];
+  home.packages = with pkgs; [ gh git sqlite ruff shellcheck universal-ctags ];
   programs.emacs = {
     enable = true;
     package = pkgs.emacs.override { withNativeCompilation = false; };

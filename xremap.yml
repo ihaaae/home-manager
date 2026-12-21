@@ -106,8 +106,8 @@ keymap:
   - mode: command
     application: &gui
       only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop,
-             com.system76.CosmicEdit, com.system76.CosmicFiles, libreoffice-writer,
-             libreoffice-calc, libreoffice-impress, org.gnome.TextEditor]
+             com.system76.CosmicEdit, com.system76.CosmicFiles, com.system76.CosmicFilesDialog,
+             libreoffice-writer, libreoffice-calc, libreoffice-impress, org.gnome.TextEditor]
     exact_match: true
     remap:
       C: Ctrl-C

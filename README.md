@@ -64,6 +64,8 @@ Unlike the shell, desktop applications keep their proxy settings when sing-box s
 
 On `pop-os`, applications that use Fontconfig fall back to Noto CJK Simplified Chinese for Han characters in English text. Japanese, Korean and Traditional Chinese language tags select regional glyphs. Restart open applications after applying the configuration.
 
+Flatpak shares the host's fonts but not its Fontconfig rules. Each activation copies the same rule into each installed app's `~/.var/app/<app-id>/config/fontconfig/conf.d/50-home-manager-cjk.conf` without granting extra permissions. Run `bash ~/.config/home-manager/switch.sh` after installing a new Flatpak app. Activation skips linked paths and locally edited copies. These are ordinary files, so rolling back to a generation without this activation step leaves them in place.
+
 Fcitx 5 starts with the graphical session. Press Ctrl+Space to switch between the US keyboard and Rime. On `pop-os`, Rime uses 小鹤音形 (Flypy). For example, type `uyu;` to select 实验室.
 
 The repository includes the Flypy configuration, Lua scripts and dictionaries in `flypy/`. A new desktop needs no separate download. Keep the three `build/flypy.*.bin` files: the export lacks the main dictionary source, so Rime cannot rebuild it. Leave `flypy_full全码字.txt` under its original name to keep the optional table disabled.

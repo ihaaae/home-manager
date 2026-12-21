@@ -69,6 +69,9 @@ in
       ${regional "ja" "JP"}
       ${regional "ko" "KR"}
       ${regional "zh-hant" "TC"}
+      ${regional "zh-tw" "TC"}
+      ${regional "zh-mo" "TC"}
+      ${regional "zh-hk" "HK"}
     '';
   in ''
     <?xml version="1.0"?>
@@ -78,6 +81,34 @@ in
       ${fallback "serif" "Noto Serif" "Noto Serif CJK"}
       ${fallback "monospace" "DejaVu Sans Mono" "Noto Sans Mono CJK"}
     </fontconfig>
+  '';
+
+  # Flatpak exposes host fonts, but not the Nix store behind our config symlink.
+  home.activation.flatpakFonts = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if [[ -x /usr/bin/flatpak ]]; then
+      apps=$(/usr/bin/flatpak list --app --columns=application)
+      rule=home-files/.config/fontconfig/conf.d/50-cjk.conf
+      for app in $apps; do
+        target="$HOME/.var/app/$app/config/fontconfig/conf.d/50-home-manager-cjk.conf"
+        # Never follow sandbox-controlled links or replace local customizations.
+        if [[ $(realpath -m "$target") != "$target" || -L $target ]]; then
+          echo "Skipping linked Flatpak font configuration: $target" >&2
+          continue
+        fi
+        if [[ -e $target ]]; then
+          if [[ ! -f $target ]]; then
+            echo "Skipping non-file: $target" >&2
+            continue
+          fi
+          if cmp -s "$newGenPath/$rule" "$target"; then continue; fi
+          if [[ -z ''${oldGenPath:-} ]] || ! cmp -s "$oldGenPath/$rule" "$target"; then
+            echo "Keeping locally modified font configuration: $target" >&2
+            continue
+          fi
+        fi
+        run install -DT -m 644 "$newGenPath/$rule" "$target"
+      done
+    fi
   '';
 
   i18n.inputMethod = {

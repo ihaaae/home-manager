@@ -20,7 +20,9 @@ All machines use `home.nix` for common packages, programs such as Git and Vim, a
 
 ### Default editor
 
-Home Manager installs Emacs without native compilation and sets `EDITOR` and `VISUAL` to `emacs`. If `~/.emacs.d` is missing, activation clones [ihaaae/emacs.d](https://github.com/ihaaae/emacs.d) there. When upgrading from the old managed links, activation downloads the repository before removing the links and keeps local files and installed packages. Other existing directories stay untouched. The initial clone and first package installation need network access.
+Home Manager installs Emacs without native compilation and sets `EDITOR` and `VISUAL` to `emacs`. On `pop-os`, Emacs uses Pure GTK (PGTK) to connect directly to Wayland. The servers keep the default Nixpkgs build, which supports both terminal sessions and X11 windows.
+
+If `~/.emacs.d` is missing, activation clones [ihaaae/emacs.d](https://github.com/ihaaae/emacs.d) there. When upgrading from the old managed links, activation downloads the repository before removing the links and keeps local files and installed packages. Other existing directories stay untouched. The initial clone and first package installation need network access.
 
 Edit the checkout directly and use `git -C ~/.emacs.d pull --ff-only` to update it. Home Manager does not update or roll back the checkout. Before returning to a generation that managed Emacs files, move the checkout aside to avoid file conflicts.
 

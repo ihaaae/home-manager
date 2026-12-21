@@ -39,7 +39,7 @@ in {
   home.packages = with pkgs; [ gh git sqlite ruff shellcheck universal-ctags ];
   programs.emacs = {
     enable = true;
-    package = pkgs.emacs.override { withNativeCompilation = false; };
+    package = lib.mkDefault (pkgs.emacs.override { withNativeCompilation = false; });
   };
   # Fetch before linkGeneration removes the old managed files. A failed clone
   # must leave the working configuration in place.

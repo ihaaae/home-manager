@@ -65,10 +65,9 @@ keymap:
       '0': Ctrl-0
 
   - mode: command
-    application: { only: [helium, Helium] }
+    application: { only: [helium, Helium, md.obsidian.Obsidian] }
     exact_match: true
     remap:
-      L: Ctrl-L
       T: Ctrl-T
       Shift-T: Ctrl-Shift-T
       W: [Ctrl-W, { set_mode: closing }]
@@ -85,6 +84,12 @@ keymap:
       '9': Ctrl-9
       Shift-LeftBrace: Ctrl-PageUp
       Shift-RightBrace: Ctrl-PageDown
+
+  - mode: command
+    application: { only: [helium, Helium] }
+    exact_match: true
+    remap:
+      L: Ctrl-L
       LeftBrace: Alt-Left
       RightBrace: Alt-Right
       R: Ctrl-R
@@ -102,10 +107,32 @@ keymap:
       # Helium puts Settings last in its menu and has no Ctrl+Comma binding.
       Comma: [Alt-F, { sleep: 120 }, End, Enter]
 
+  # Obsidian uses Ctrl+G for the graph outside search. Match before F3 below.
+  - mode: command
+    application: { only: md.obsidian.Obsidian }
+    exact_match: true
+    remap:
+      G: Ctrl-G
+      Shift-F: Ctrl-Shift-F
+      Alt_L-F: Ctrl-H
+      Comma: Ctrl-Comma
+      LeftBrace: Ctrl-Alt-Left
+      RightBrace: Ctrl-Alt-Right
+      E: Ctrl-E
+      B: Ctrl-B
+      I: Ctrl-I
+      K: Ctrl-K
+      L: Ctrl-L
+      Slash: Ctrl-Slash
+      Semicolon: Ctrl-Semicolon
+      Enter: Ctrl-Enter
+      Alt_L-Enter: Ctrl-Alt-Enter
+      Alt_L-Shift-Enter: Ctrl-Alt-Shift-Enter
+
   # Only known GUI clients get Ctrl+C. Never infer a text field from a title.
   - mode: command
     application: &gui
-      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop,
+      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop, md.obsidian.Obsidian,
              com.system76.CosmicEdit, com.system76.CosmicFiles, com.system76.CosmicFilesDialog,
              libreoffice-writer, libreoffice-calc, libreoffice-impress, org.gnome.TextEditor]
     exact_match: true
@@ -141,7 +168,7 @@ keymap:
   # Never send this sequence to a file list, terminal or unknown window.
   - mode: command
     application:
-      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop,
+      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop, md.obsidian.Obsidian,
              com.system76.CosmicEdit, org.gnome.TextEditor, libreoffice-writer]
     exact_match: true
     remap:
@@ -166,7 +193,7 @@ keymap:
       Alt_L-Backspace: Ctrl-Backspace
       Alt_L-Delete: Ctrl-Delete
   - mode: default
-    application: { only: [com.system76.CosmicEdit, org.gnome.TextEditor, libreoffice-writer] }
+    application: { only: [com.system76.CosmicEdit, org.gnome.TextEditor, libreoffice-writer, md.obsidian.Obsidian] }
     exact_match: true
     remap:
       Alt_L-Up: Ctrl-Up

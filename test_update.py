@@ -54,6 +54,17 @@ class SubscriptionSetup(unittest.TestCase):
         self.assertEqual(json.loads(self.config.read_bytes()), local)
         self.probe.assert_called_once()
 
+    def test_tailscale_website_exception_preserves_process_and_control_routes(self):
+        process = {'process_name': ['tailscale', 'tailscaled'], 'outbound': 'direct'}
+        bypass = {'domain_suffix': ['ts.net', 'tailscale.com'], 'outbound': 'direct'}
+        self.remote['route']['rules'] = [process, bypass]
+        update.main()
+        website = {'domain': ['tailscale.com', 'www.tailscale.com', 'wwwv2.tailscale.com'],
+                   'outbound': 'proxy'}
+        self.assertEqual(json.loads(self.config.read_bytes())['route']['rules'], [process, website, bypass])
+        update.main()
+        self.probe.assert_called_once()
+
     def test_update_adds_missing_rule_sets_once_and_keeps_local_sources(self):
         existing = {'type': 'remote', 'tag': 'geosite-cn', 'format': 'binary',
                     'url': 'https://example.invalid/cn.srs'}

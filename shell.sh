@@ -28,7 +28,7 @@ if systemctl --user is-active --quiet sing-box.service 2>/dev/null &&
   export https_proxy="$http_proxy"
   # HTTPX parses ALL_PROXY even for local requests and may not have socksio.
   export all_proxy="$http_proxy"
-  export no_proxy="localhost,127.0.0.1,::1,.ts.net,.tailscale.com"
+  export no_proxy="localhost,127.0.0.1,::1,.ts.net"
   export HTTP_PROXY="$http_proxy" HTTPS_PROXY="$https_proxy"
   export ALL_PROXY="$all_proxy" NO_PROXY="$no_proxy"
 else

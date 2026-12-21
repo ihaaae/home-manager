@@ -117,6 +117,15 @@ def merge(config, remote):
         local_sets.extend(additions)
         changed.append('route.rule_set')
 
+    # Match the public site after the process bypass, before the subscription's control-plane bypass.
+    website = {'domain': ['tailscale.com', 'www.tailscale.com', 'wwwv2.tailscale.com'],
+               'outbound': config['route']['final']}
+    for index, rule in enumerate(rules):
+        if rule.get('outbound') == 'direct' and 'tailscale.com' in rule.get('domain_suffix', []):
+            if website not in rules:
+                rules.insert(index, website)
+            break
+
     # Older clients copy rules without importing new sets, so DMIT publishes only the definition.
     cn = {'clash_mode': 'Rule', 'rule_set': 'geosite-cn', 'outbound': 'direct'}
     domestic = dict(cn, rule_set='sukka-domestic')

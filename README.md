@@ -54,7 +54,9 @@ On `pop-os`, COSMIC keeps the workstation running when idle on AC power so backg
 
 The updater adds missing HTTPS rule sets and keeps existing local sources. DMIT publishes the Sukka domestic domain list without a routing rule so older clients can still refresh their subscriptions. In Rule mode, the updated client checks explicit exceptions first, then sends domains on the Sukka list directly before checking the existing mainland China domain and IP lists. Global and Direct modes keep their previous behavior.
 
-`desktop.nix` sets the GNOME proxy settings and the systemd user environment to use sing-box at `127.0.0.1:2081`. Localhost and Tailscale domains bypass the proxy. Applications that ignore both settings still connect directly. Sign out and back in after the first activation so existing launchers inherit the settings.
+`desktop.nix` sets the GNOME proxy settings and the systemd user environment to use sing-box at `127.0.0.1:2081`. Localhost and `*.ts.net` bypass the proxy. Applications that ignore both settings still connect directly. Sign out and back in after the first activation so existing launchers inherit the settings.
+
+The subscription routes all of `tailscale.com` directly. The updater sends only the public website (`tailscale.com`, `www.tailscale.com`, and `wwwv2.tailscale.com`) through the proxy selector. The Tailscale client, daemon, and control servers keep their direct routes.
 
 Unlike the shell, desktop applications keep their proxy settings when sing-box stops. Restore the subscription and start sing-box before relying on desktop network access.
 

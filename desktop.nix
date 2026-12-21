@@ -2,7 +2,7 @@
 let
   proxy = { host = "127.0.0.1"; port = 2081; };
   proxyUrl = "http://${proxy.host}:${toString proxy.port}";
-  bypass = "localhost,127.0.0.1,::1,.ts.net,.tailscale.com";
+  bypass = "localhost,127.0.0.1,::1,.ts.net";
   terminal = monstar.packages.${pkgs.stdenv.hostPlatform.system}.default;
   desktopEntry = "applications/dev.rockorager.monstar.desktop";
   icon = "icons/hicolor/scalable/apps/dev.rockorager.monstar.svg";
@@ -114,7 +114,7 @@ in
   dconf.settings = {
     "system/proxy" = {
       mode = "manual";
-      ignore-hosts = [ "localhost" "127.0.0.0/8" "::1" "*.ts.net" "*.tailscale.com" ];
+      ignore-hosts = [ "localhost" "127.0.0.0/8" "::1" "*.ts.net" ];
     };
     "system/proxy/http" = proxy;
     "system/proxy/https" = proxy;

@@ -1,0 +1,136 @@
+# Keychron K3 Max in Mac mode. Right Command remains COSMIC's Super.
+modmap:
+  # Ignore auto-repeat so holding Command+Backspace cannot eat previous lines.
+  - mode: deleting
+    remap:
+      Backspace:
+        skip_key_event: true
+        release: { set_mode: command }
+  - mode: switching
+    remap:
+      LeftMeta:
+        skip_key_event: true
+        release: [{ release: LeftMeta }, { set_mode: default }]
+  - remap:
+      LeftMeta:
+        skip_key_event: true
+        press: { set_mode: command }
+        release: { set_mode: default }
+
+keymap:
+  # Translate physical Ctrl+arrows here, not in COSMIC. Synthesized
+  # Ctrl+arrows from Option below must still reach the text field.
+  # COSMIC ignores horizontal shortcuts for its vertical workspace layout.
+  - mode: default
+    exact_match: true
+    remap:
+      Ctrl-Left: Super-Ctrl-Up
+      Ctrl-Right: Super-Ctrl-Down
+
+  # Hold Super until Command comes up, even across multiple Tab presses.
+  - mode: command
+    exact_match: true
+    remap:
+      Tab: [{ press: LeftMeta }, Tab, { set_mode: switching }]
+      Shift-Tab: [{ press: LeftMeta }, Shift-Tab, { set_mode: switching }]
+      Space: Super-Slash
+      Ctrl-Q: Super-Esc
+      Ctrl-F: Super-F11
+  - mode: switching
+    exact_match: true
+    remap:
+      Tab: Tab
+      Shift-Tab: Shift-Tab
+      Esc: Esc
+
+  - mode: command
+    application:
+      only: dev.rockorager.monstar
+    exact_match: true
+    remap:
+      C: Ctrl-Shift-C
+      V: Ctrl-Shift-V
+      N: Ctrl-Shift-N
+      Up: Shift-Home
+      Down: Shift-End
+      Equal: Ctrl-Equal
+      Shift-Equal: Ctrl-Equal
+      Minus: Ctrl-Minus
+      '0': Ctrl-0
+
+  # Only known GUI clients get Ctrl+C. Never infer a text field from a title.
+  - mode: command
+    application: &gui
+      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop,
+             com.system76.CosmicEdit, com.system76.CosmicFiles, libreoffice-writer,
+             libreoffice-calc, libreoffice-impress, org.gnome.TextEditor]
+    exact_match: true
+    remap:
+      C: Ctrl-C
+      X: Ctrl-X
+      V: Ctrl-V
+      Shift-V: Ctrl-Shift-V
+      A: Ctrl-A
+      Z: Ctrl-Z
+      Shift-Z: Ctrl-Shift-Z
+      F: Ctrl-F
+      G: F3
+      Shift-G: Shift-F3
+      S: Ctrl-S
+      Shift-S: Ctrl-Shift-S
+      O: Ctrl-O
+      N: Ctrl-N
+      P: Ctrl-P
+      Equal: Ctrl-Equal
+      Shift-Equal: Ctrl-Shift-Equal
+      Minus: Ctrl-Minus
+      '0': Ctrl-0
+      Left: Home
+      Right: End
+      Up: Ctrl-Home
+      Down: Ctrl-End
+      Shift-Left: Shift-Home
+      Shift-Right: Shift-End
+      Shift-Up: Ctrl-Shift-Home
+      Shift-Down: Ctrl-Shift-End
+
+  # Never send this sequence to a file list, terminal or unknown window.
+  - mode: command
+    application:
+      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop,
+             com.system76.CosmicEdit, org.gnome.TextEditor, libreoffice-writer]
+    exact_match: true
+    remap:
+      Backspace: [Shift-Home, Backspace, { set_mode: deleting }]
+
+  - mode: command
+    application: { only: libreoffice-writer }
+    exact_match: true
+    remap:
+      B: Ctrl-B
+      I: Ctrl-I
+      U: Ctrl-U
+
+  - mode: default
+    application: *gui
+    exact_match: true
+    remap:
+      Alt_L-Left: Ctrl-Left
+      Alt_L-Right: Ctrl-Right
+      Alt_L-Shift-Left: Ctrl-Shift-Left
+      Alt_L-Shift-Right: Ctrl-Shift-Right
+      Alt_L-Backspace: Ctrl-Backspace
+      Alt_L-Delete: Ctrl-Delete
+  - mode: default
+    application: { only: [com.system76.CosmicEdit, org.gnome.TextEditor, libreoffice-writer] }
+    exact_match: true
+    remap:
+      Alt_L-Up: Ctrl-Up
+      Alt_L-Down: Ctrl-Down
+      Alt_L-Shift-Up: Ctrl-Shift-Up
+      Alt_L-Shift-Down: Ctrl-Shift-Down
+
+  # Unsupported shortcuts must not send bare letters to a shell or editor.
+  - mode: [command, switching, deleting]
+    remap:
+      ANY: null

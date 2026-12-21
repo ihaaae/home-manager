@@ -10,6 +10,23 @@ in
 {
   home.packages = [ terminal ];
 
+  systemd.user.services.xremap = {
+    Unit = {
+      Description = "Keychron K3 Max shortcuts for COSMIC";
+      PartOf = [ "graphical-session.target" ];
+      ConditionEnvironment = "XDG_CURRENT_DESKTOP=COSMIC";
+    };
+    Service = {
+      ExecStart = "${pkgs.xremap}/bin/xremap --desktop cosmic --watch=device --device 'Keychron K3 Max Keyboard' --no-window-logging --allow-launch false ${./xremap.yml}";
+      # xremap prints a mode change on every Command press and release.
+      StandardOutput = "null";
+      StandardError = "journal";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   # Use GTK's native Wayland backend on the COSMIC desktop.
   programs.emacs.package = pkgs.emacs-pgtk.override { withNativeCompilation = false; };
 

@@ -30,6 +30,16 @@ Edit the checkout directly and use `git -C ~/.emacs.d pull --ff-only` to update 
 
 Home Manager sets [Monstar](https://github.com/rockorager/monstar) as the default terminal in COSMIC. Press Super+T to open it. COSMIC Terminal remains available in the launcher. Each activation sets the two terminal associations in `~/.config/mimeapps.list` without changing other defaults. Rolling back does not undo those associations.
 
+### Desktop keyboard
+
+On `pop-os`, the COSMIC session starts xremap for the Keychron K3 Max in Mac mode. It needs permission to read that keyboard's event device and write to `/dev/uinput`. Home Manager does not grant device access. Without keyboard access the service can be running but waiting for a device.
+
+With the keyboard connected over Bluetooth, run `sudo bash ~/.config/home-manager/install-keychron.sh` once, then `systemctl --user restart xremap.service`. The rule grants every process running as `luke` read access to raw keystrokes from that keyboard, including passwords. It matches the keyboard interface and Bluetooth address, not the mouse interface or other keyboards. A Home Manager rollback leaves this permission in place. To revoke it, stop xremap, remove `/etc/udev/rules.d/99-luke-keychron.rules` as administrator, reload udev rules and reconnect the keyboard.
+
+Right Command keeps the original Super shortcuts, including Super+T. Left Command uses [the application shortcuts](xremap.yml). For example, Command+C copies in Monstar and Helium, while Ctrl+C still interrupts a terminal command. Unassigned left Command combinations do nothing. Ctrl+Left/Right switches workspaces in every application. Use left Option+Left/Right to move by word in supported text fields. Ctrl+Space still switches input methods.
+
+Run `systemctl --user stop xremap.service` to restore native input for the session and `systemctl --user start xremap.service` to resume. If the keyboard disconnects with Command down, tap left Command after reconnecting to release the shortcut mode.
+
 ### Desktop browser
 
 On `pop-os`, `switch.sh` installs [Helium](https://github.com/imputnet/helium-linux/releases) under `~/.local/opt` and sets it as the default browser. The first installation and version changes download the official binary archive through sing-box and verify its SHA-256. If the proxy is unavailable, start sing-box and run `switch.sh` again.

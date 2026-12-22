@@ -13,16 +13,16 @@ Keep one reproducible user environment across a800, h100, and 3090. A change to 
 - Follow the XDG conventions for configuration, data, state, and caches. Keep credentials, subscription URLs, and private configurations out of Git, the Nix store, command arguments, and logs. A Nix build can copy an input into the store even if the resulting file has restrictive permissions.
 - Fix generated data at its source when possible. If a subscription produces incorrect routes, check the upstream generator before adding a local rewrite. Keep local safety checks even when upstream data looks correct.
 - Remove obsolete setup paths once you have checked their consumers. Preserve a compatibility path while a live service still uses it. Do not extend a temporary workaround to new hosts by default.
-- Treat the current implementation as evidence of how the environment works today. Keep deliberate choices separate from deferred migrations. For example, Luke deferred replacing mise. Leave that migration out of unrelated tool updates.
+- Prefer APT (Ubuntu, official repositories and PPAs), then Nix, then mise. Use mise for project-specific toolchains. Check package identity and host-wide side effects before switching sources. Ubuntu's `pi` and `rex` are unrelated programs.
 
 ## Constraints on configuration changes
 
-- Keep Amp user settings at their defaults. Configure Terminal, Portal, and Secrets & Env Vars (`--amp-env`) in the shared Runner command in `agents.nix`. Do not duplicate these options in user settings or set `amp.proxy`: it can break local requests and Portal forwarding. `shell.sh` handles the login shell’s proxy.
+- Keep Amp user settings at their defaults. Configure Terminal, Portal, and Secrets & Env Vars (`--amp-env`) in the shared Runner command in `agents/default.nix`. Do not duplicate these options in user settings or set `amp.proxy`: it can break local requests and Portal forwarding. `shell/shell.sh` handles the login shell’s proxy.
 - Update `flake.lock` only when changing dependencies intentionally. Do not bump `home.stateVersion` as part of a package upgrade.
-- Keep the base `PATH` for Bash, Zsh, and agent services in `home.nix`. Both shells source `shell.sh`. Preserve Nix and proxy access for noninteractive SSH commands, load interactive hooks only in the corresponding interactive shell, and keep an active Python virtual environment first on `PATH`.
-- Use Ubuntu’s Zsh. Before activation, check for conflicts in `~/.zshenv` and `~/.config/zsh/`. Changing the login shell requires separate approval. Keep login Bash working because `activate.sh` uses it to install agents.
-- When changing versions in `tools.nix`, check project constraints without editing project files. Activation needs network access to download missing versions. Before removing old versions, review `mise prune --dry-run` and check virtual environments. Preserve `~/.local/bin/mise` and `~/.local/bin/uv` while services call them directly.
-- Check `amp --version`, `rex version`, and `pi --version` before an upgrade. Every successful activation runs `agents/install.sh`. Update the release and SHA-256 together. REX and Pi use exact releases; Amp uses a minimum build so its own updater can install newer releases. Replaced binaries or links have a `.previous` backup beside them. Home Manager does not roll them back.
+- Keep the base `PATH` for Bash, Zsh, and agent services in `home.nix`. Both shells source `shell/shell.sh`. Preserve Nix and proxy access for noninteractive SSH commands, load interactive hooks only in the corresponding interactive shell, and keep an active Python virtual environment first on `PATH`.
+- Use Ubuntu’s Zsh. Before activation, check for conflicts in `~/.zshenv` and `~/.config/zsh/`. Changing the login shell requires separate approval. Keep login Bash working because `activation/activate.sh` uses it to install agents.
+- When changing versions in `shell/tools.nix`, check project constraints without editing project files. Activation needs network access to download missing versions. Before removing old versions, review `mise prune --dry-run` and check virtual environments. Preserve `~/.local/bin/mise` and `~/.local/bin/uv` while services call them directly.
+- Check `amp --version`, `rex version`, and `pi --version` before an upgrade. Update Pi and REX through their official stable flakes with `NIX_CONFIG="$(cat nix.conf)" nix flake update pi rex` (name only the requested inputs). Keep the REX user service and its access rules in `agents/default.nix`. Amp updates itself. Change the verified first-install binary and SHA-256 together only when the bootstrap needs replacing.
 
 ## Apply a change without losing remote access
 
@@ -37,12 +37,12 @@ NIX_CONFIG="$(cat nix.conf)" nix build --no-write-lock-file --no-link --print-ou
   ".#homeConfigurations.\"luke@${host,,}\".activationPackage"
 ```
 
-3. To deploy, run `bash ~/.config/home-manager/switch.sh` as `luke`. Use this entry point instead of a direct `home-manager switch`. It builds first, then runs `activate.sh` in an independent systemd user service. The wrapper attempts to restore only the remote services that were running before activation.
+3. To deploy, run `bash ~/.config/home-manager/switch.sh` as `luke`. Use this entry point instead of a direct `home-manager switch`. It builds first, then runs `activation/activate.sh` in an independent systemd user service. The wrapper attempts to restore only the remote services that were running before activation.
 4. Verify the changed behavior on that host. For a multi-host rollout, verify one host before proceeding with the same revision on the others. Stop the rollout if a check fails.
 
 ### Check what actually runs
 
-On `pop-os`, keep Helium downloads after sing-box setup. When updating Helium in `agents/install.sh`, verify the official archive signature and update the version and SHA-256 together. A system copy can mask a failed user installation: check that `helium` and the user’s `helium.desktop` both use `~/.local/bin/helium` and that `xdg-settings check default-web-browser helium.desktop` prints `yes`.
+Run `bash activation/check-tools.sh` before switching. Prepare missing packages through `machine-setup` with approval. Verify that Git, gh, sqlite3, ShellCheck and Universal Ctags resolve to their `/usr/bin` executables. Use the optimized upstream mise binary at `~/.local/bin/mise` for faster shell hooks. Update it with `mise self-update --no-plugins` and verify that its shims resolve to that binary. On `pop-os`, check that `helium` resolves to `/usr/bin/helium`, the system launcher opens the same browser and `xdg-settings check default-web-browser helium.desktop` prints `yes`.
 
 - For shell or tool changes, check executable paths and versions in fresh Bash and Zsh login sessions where installed. Test a noninteractive SSH command if startup changed. Check project overrides and an active virtual environment after changing directories and returning to the prompt.
 - For service changes, compare `systemctl --user is-active` for each affected unit with its expected state. Check that the running process uses the intended executable and that the remote connection actually works. Leave previously disabled remote access disabled.
@@ -57,18 +57,17 @@ If the new configuration is faulty, preserve unrelated work, restore the last kn
 
 ## Set up or adopt a machine
 
-- Register the lowercase short hostname in `flake.nix` and `agents/host.sh`. Reject unknown hosts. Use the hostname only to identify the Runner. Check that `tmux` is on the Runner’s `PATH` before enabling the service. After deployment, verify all three options on the running process, open Terminal, and preview a local web app in Portal on each updated host.
-- Check for Ubuntu x86_64, user `luke`, home `/home/luke`, a working systemd user session, Bash, Git, curl, CA certificates, xz, and iproute2. Arrange download access before relying on the personal proxy. For a fresh single-user Nix install, ask an administrator to provide an empty `/nix` owned by `luke`. Never change ownership of an existing Nix installation. If services must survive logout, ask the administrator to enable lingering for `luke`.
+- Register the lowercase short hostname in `flake.nix` and `activation/host.sh`. Reject unknown hosts. Use the hostname only to identify the Runner. Check that `tmux` is on the Runner’s `PATH` before enabling the service. After deployment, verify all three options on the running process, open Terminal, and preview a local web app in Portal on each updated host.
+- For a new machine, follow `machine-setup/README.md`. Keep Nix installation and privileged maintenance in that directory. Routine builds and activation must work without it. After changing `activation/host.sh`, `nix.conf` or `adopt.sh`, run `bash machine-setup/test-setup.sh` from the repository root.
 - Place the repository at `~/.config/home-manager`. Before activation, inspect existing files and services. Preserve personal Git settings in `~/.config/git/local.conf` with mode `0600`. Edit that file with `git config --file ~/.config/git/local.conf`; Home Manager generates the main Git configuration.
-- Run `bash ~/.config/home-manager/bootstrap.sh` as `luke`. It removes only a duplicate `~/.nix-profile` link created by that installation. Check backups ending in `.before-home-manager` for settings that still need migration. Resolve warnings about missing Git identity with Luke’s own settings, never a guessed identity. Check a fresh interactive login for Nix warnings.
+- With the expected single-user Nix profile, run `bash ~/.config/home-manager/adopt.sh check` as `luke` before first adoption, then `adopt.sh apply` through Bash. Use `switch.sh` for an existing generation. Check `.before-home-manager` backups for settings that still need migration. Resolve Git identity warnings with Luke’s own settings. Check a fresh interactive login for Nix warnings.
 - When adopting hand-written agent units on an existing installation, inspect conflicts first. From an independent SSH session, use `HOME_MANAGER_BACKUP_EXT=before-agents bash ~/.config/home-manager/switch.sh` to retain conflicting regular files. Keep the backups until you verify the replacement.
 
 ## Enable remote services only on request
 
-- Tailscale is a system-wide exception. Run `bash ~/.config/home-manager/install-tailscale.sh` only on requested hosts, outside Home Manager. Check for an existing enrollment first: starting `tailscaled` can reconnect the host. Keep a connection independent of Tailscale during upgrades.
-- For upgrades, verify the official Ubuntu package index against Tailscale’s signed `InRelease` and update the version and SHA-256 together. Verify `tailscaled.service` is enabled and active, then ask Luke to sign in privately if needed and confirm connectivity with `tailscale status`.
+- Host Tailscale has consumers beyond REX. Leave its lifecycle to the administrator or the separate `machine-setup` procedure. Never disconnect the host as part of user service maintenance.
 
-Sign in to Amp before enabling Runner. For REX, first confirm the Tailscale network and the access allowed by `agents.nix`. Run the following for the requested service only, substituting `rex.service` for `amp-runner.service` when appropriate. The relative link follows the managed unit across generations.
+Sign in to Amp before enabling Runner. For REX, first confirm the Tailscale network and the access allowed by `agents/default.nix`. Run the following for the requested service only, substituting `rex.service` for `amp-runner.service` when appropriate. The relative link follows the managed unit across generations.
 
 ```bash
 units=$HOME/.config/systemd/user

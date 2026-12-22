@@ -1,6 +1,6 @@
 # Linux user environment
 
-This repository uses Nix and Home Manager to manage one user’s environment across multiple Linux machines. Each machine shares the same command-line tools and terminal settings. A separate installer manages Tailscale system-wide. Home Manager leaves system services, other users’ accounts, and individual projects alone.
+This repository uses Nix and Home Manager to manage one user’s environment across multiple Linux machines. Each machine shares the same command-line tools and terminal settings. The [machine-setup directory](machine-setup/README.md) contains first-time setup and optional system maintenance tools. Routine updates use `switch.sh` and never run those tools.
 
 This repository has no continuous integration (CI). Pushing changes to GitHub does not run checks or update any machine. Each machine picks up changes when you apply the configuration there.
 
@@ -9,14 +9,26 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 | Component | Role |
 | --- | --- |
 | Nix | Builds the software and configuration described in this repository. |
-| Home Manager | Applies the configuration to the user account. It installs everyday tools such as Git, configures Bash and Zsh, and defines background services. |
+| APT | Updates Git, GitHub CLI, SQLite CLI, ShellCheck and Universal Ctags on all hosts, direnv, Helium, Fcitx 5 and Rime on pop-os and Tailscale where configured. |
+| Home Manager | Configures Git, Bash and Zsh, manages user services and installs tools such as Emacs. |
 | mise | Installs the default versions of Python, uv, Node.js, and pnpm. Projects can override these defaults. |
 | systemd | Runs Amp Runner, REX, and the personal proxy under the user account. It also schedules proxy updates. |
 | Amp Runner | Runs threads on the selected machine and provides Terminal and Portal. It fetches the secrets and environment variables that apply to each thread from Amp and makes them available to shell commands, MCP servers, and plugins. |
 
 ## Repository structure
 
-All machines use `home.nix` for common packages, programs such as Git and Vim, and the command search order for shells and agent services. In `flake.nix`, a800, h100, and 3090 use `home`. Assign machines with a graphical desktop to `desktop`, as `pop-os` does, to include `desktop.nix`.
+All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim and Emacs and sets up the Emacs configuration on first use.
+
+`flake.nix` selects the shared configuration for a800, h100 and 3090. On pop-os it adds the desktop module, selects Wayland Emacs and uses Ubuntu’s direnv. Each host can select Ubuntu’s direnv independently of its desktop configuration.
+
+| Directory | Purpose |
+| --- | --- |
+| [activation/](activation/) | Identifies the host, checks prerequisites and applies the user configuration without running system setup. |
+| [shell/](shell/) | `default.nix` connects Bash, Zsh, Atuin, direnv and mise. `shell.sh` sets up Nix, command paths and the proxy even for noninteractive SSH sessions. `tools.nix` installs missing mise tools, refreshes shims and preserves the uv path used by services. |
+| [agents/](agents/) | Installs Pi and REX from their official flakes and defines the Amp Runner and REX user services. All machines share Runner options and use their hostnames as Runner IDs. |
+| [proxy/](proxy/) | Runs sing-box and schedules `update.py` every six hours. The updater creates the initial configuration and then refreshes servers and routing rules while keeping local settings. |
+| [desktop/](desktop/) | Configures desktop applications, keyboard shortcuts, input methods and desktop proxy settings. |
+| [machine-setup/](machine-setup/README.md) | Contains first-time setup and system maintenance scripts. Home Manager does not run them. |
 
 ### Default editor
 
@@ -34,9 +46,9 @@ Home Manager sets [Monstar](https://github.com/rockorager/monstar) as the defaul
 
 On `pop-os`, the COSMIC session starts xremap for the Keychron K3 Max in Mac mode. It needs permission to read that keyboard's event device and write to `/dev/uinput`. Home Manager does not grant device access. Without keyboard access the service can be running but waiting for a device.
 
-With the keyboard connected over Bluetooth, run `sudo bash ~/.config/home-manager/install-keychron.sh` once, then `systemctl --user restart xremap.service`. The rule grants every process running as `luke` read access to raw keystrokes from that keyboard, including passwords. It matches the keyboard interface and Bluetooth address, not the mouse interface or other keyboards. A Home Manager rollback leaves this permission in place. To revoke it, stop xremap, remove `/etc/udev/rules.d/99-luke-keychron.rules` as administrator, reload udev rules and reconnect the keyboard.
+See [the setup guide](machine-setup/README.md) for Keychron access and the separate encrypted boot repair and recovery procedure. The keyboard rule allows processes running as `luke` to read raw keystrokes, including passwords. Home Manager cannot revoke that permission or restore boot images.
 
-Right Command keeps the original Super shortcuts, including Super+T. Left Command uses [the application shortcuts](xremap.yml). For example, Command+C copies in Monstar and Helium, while Ctrl+C still interrupts a terminal command. Unassigned left Command combinations do nothing. Ctrl+Left/Right switches workspaces in every application. Use left Option+Left/Right to move by word in supported text fields. Ctrl+Space still switches input methods.
+Right Command keeps the original Super shortcuts, including Super+T. Left Command uses [the application shortcuts](desktop/xremap.yml). For example, Command+C copies in Monstar and Helium, while Ctrl+C still interrupts a terminal command. Unassigned left Command combinations do nothing. Ctrl+Left/Right switches workspaces in every application. Use left Option+Left/Right to move by word in supported text fields. Ctrl+Space still switches input methods.
 
 In graphical Emacs, enable `my-mac-keys-mode` for left Command editing shortcuts. xremap sends Super instead of Ctrl so Emacs keeps its own Ctrl bindings. For Command+A, Command+X and Command+arrows, xremap adds Ctrl+Alt to avoid COSMIC shortcuts.
 
@@ -44,9 +56,7 @@ Run `systemctl --user stop xremap.service` to restore native input for the sessi
 
 ### Desktop browser
 
-On `pop-os`, `switch.sh` installs [Helium](https://github.com/imputnet/helium-linux/releases) under `~/.local/opt` and sets it as the default browser. The first installation and version changes download the official binary archive through sing-box and verify its SHA-256. If the proxy is unavailable, start sing-box and run `switch.sh` again.
-
-The user installation takes precedence over any system copy. It needs no `sudo` and receives updates through this repository, independently of APT. Rolling back Home Manager leaves the browser, launcher and default associations in place.
+On `pop-os`, APT installs and updates [Helium](https://helium.computer/download). Home Manager sets the default browser after activation. Back up the old user launcher and symlink before switching so the desktop and shell both open the system browser.
 
 ### Workstation sleep
 
@@ -56,7 +66,7 @@ On `pop-os`, COSMIC keeps the workstation running when idle on AC power so backg
 
 The updater adds missing HTTPS rule sets and keeps existing local sources. DMIT publishes the Sukka domestic domain list without a routing rule so older clients can still refresh their subscriptions. In Rule mode, the updated client checks explicit exceptions first, then sends domains on the Sukka list directly before checking the existing mainland China domain and IP lists. Global and Direct modes keep their previous behavior.
 
-`desktop.nix` sets the GNOME proxy settings and the systemd user environment to use sing-box at `127.0.0.1:2081`. Localhost and `*.ts.net` bypass the proxy. Applications that ignore both settings still connect directly. Sign out and back in after the first activation so existing launchers inherit the settings.
+`desktop/default.nix` sets the GNOME proxy settings and the systemd user environment to use sing-box at `127.0.0.1:2081`. Localhost and `*.ts.net` bypass the proxy. Applications that ignore both settings still connect directly. Sign out and back in after the first activation so existing launchers inherit the settings.
 
 The subscription routes all of `tailscale.com` directly. The updater sends only the public website (`tailscale.com`, `www.tailscale.com`, and `wwwv2.tailscale.com`) through the proxy selector. The Tailscale client, daemon, and control servers keep their direct routes.
 
@@ -68,48 +78,51 @@ On `pop-os`, applications that use Fontconfig fall back to Noto CJK Simplified C
 
 Flatpak shares the host's fonts but not its Fontconfig rules. Each activation copies the same rule into each installed app's `~/.var/app/<app-id>/config/fontconfig/conf.d/50-home-manager-cjk.conf` without granting extra permissions. Run `bash ~/.config/home-manager/switch.sh` after installing a new Flatpak app. Activation skips linked paths and locally edited copies. These are ordinary files, so rolling back to a generation without this activation step leaves them in place.
 
-Fcitx 5 starts with the graphical session. Press Ctrl+Space to switch between the US keyboard and Rime. On `pop-os`, Rime uses 小鹤音形 (Flypy). For example, type `uyu;` to select 实验室.
+On `pop-os`, Home Manager starts `/usr/bin/fcitx5` with the graphical session. Ubuntu supplies the daemon, Rime and its Lua plugin. Nix supplies the GTK input module for Nix applications such as Emacs. Press Ctrl+Space to switch between the US keyboard and Rime. In 小鹤音形 (Flypy), type `uyu;` to select 实验室.
 
-The repository includes the Flypy configuration, Lua scripts and dictionaries in `flypy/`. A new desktop needs no separate download. Keep the three `build/flypy.*.bin` files: the export lacks the main dictionary source, so Rime cannot rebuild it. Leave `flypy_full全码字.txt` under its original name to keep the optional table disabled.
+Before switching input method packages, stop `fcitx5-daemon.service` in the user session and back up `~/.local/share/fcitx5/rime` privately, including its writable indexes. After switching, sign out and back in to refresh plugin paths. A Home Manager rollback does not restore dictionary edits or regenerated indexes.
 
-Home Manager updates each writable binary when its project version changes. It merges changes to `flypy/flypy_user.txt` with words added locally in `~/.local/share/fcitx5/rime/flypy_user.txt`. If the edits conflict, activation stops and leaves the local dictionary intact. Back it up before resolving conflicts. Git and Home Manager generations do not contain your local additions.
+The repository includes the Flypy configuration, Lua scripts and dictionaries in `desktop/flypy/`. A new desktop needs no separate download. Keep the three `build/flypy.*.bin` files: the export lacks the main dictionary source, so Rime cannot rebuild it. Leave `flypy_full全码字.txt` under its original name to keep the optional table disabled.
 
-### What the account includes
+Home Manager updates each writable binary when its project version changes. It merges changes to `desktop/flypy/flypy_user.txt` with words added locally in `~/.local/share/fcitx5/rime/flypy_user.txt`. If the edits conflict, activation stops and leaves the local dictionary intact. Back it up before resolving conflicts. Git and Home Manager generations do not contain your local additions.
 
-`home.nix` imports four modules and uses a shared shell startup script.
-
-| File | Purpose |
-| --- | --- |
-| `tools.nix` | Selects the version of mise and the default versions of the tools it installs. |
-| `agents.nix` | Defines how systemd starts Amp Runner and REX. All machines share the same Runner options and use their hostnames as Runner IDs. Amp user settings stay at their defaults. |
-| `sing-box.nix` | Defines the personal proxy service and schedules `update.py` to run every six hours. |
-| `shell.sh` | Sets up Nix, command paths, and the proxy for both shells, including noninteractive SSH commands. It also initializes interactive Bash sessions. |
-| `zsh.nix` | Configures Ubuntu’s Zsh with completion, suggestions, syntax highlighting, mise, direnv, and Atuin. |
+### Login shells
 
 Home Manager leaves the account’s login shell unchanged. If Ubuntu’s `zsh` package is installed, run `zsh -l` to try it and `exit` to return to Bash. Both shells use Ctrl+R to search the same Atuin history. Each keeps its own native history under `~/.local/state/`.
 
 ### How changes take effect
 
-On a new machine, `bootstrap.sh` installs Nix if needed, runs `switch.sh`, and checks whether you have configured your Git identity. Routine updates start at `switch.sh`. Both paths check the agent versions after applying the configuration.
+On pop-os, Bash and Zsh use Ubuntu’s direnv. Servers keep the Nix package until their system versions have been tested. Home Manager provides the nix-direnv extension on every host.
+
+Before the first switch to APT, follow the system package instructions in [the setup guide](machine-setup/README.md). Run `bash activation/check-tools.sh` from this checkout to check prerequisites. Activation stops before changing the account if they are missing. Home Manager cannot roll back system packages.
+
+Prefer APT (including official repositories and PPAs), then Nix, then mise. Ubuntu's `pi` and `rex` packages are unrelated. The vendor's REX Debian package also adds a system account, PAM and SSH configuration. We use only its Nix package to keep the personal server under user control.
+
+For faster shell startup and prompt checks, use the optimized upstream mise binary. Install it once as described in `machine-setup`, then run `mise self-update --no-plugins` to update mise alone. Home Manager does not replace it or update it automatically.
+
+For the first switch from manually installed Pi and REX, inspect `~/.local/bin/pi` and `~/.local/bin/rex`. After building, back up only those unmanaged entries in place with a `.before-nix` suffix. Keep the old Pi directory. Use an independent connection if REX is running. To update both tools later, run `NIX_CONFIG="$(cat nix.conf)" nix flake update pi rex` and review `flake.lock` before switching. Do not run `pi update` to replace the Nix executable.
+
+Run `bash ~/.config/home-manager/switch.sh` for routine updates. Only the first adoption uses `adopt.sh`, which checks common file conflicts and Git identity before invoking `switch.sh` with a backup suffix. Both paths check agent versions after applying the configuration.
 
 | File | Purpose |
 | --- | --- |
-| `switch.sh` | Builds the configuration for the current machine and starts `activate.sh` independently of the terminal, so a dropped connection won’t interrupt activation. |
-| `activate.sh` | Applies the new configuration and tries to restart Amp Runner or REX if activation stopped a previously running service. |
-| `agents/host.sh` | Checks that the machine is supported and converts its short hostname to lowercase for the configuration name and Runner ID. |
-| `agents/install.sh` | Installs the selected REX and Pi releases, installs Helium on `pop-os`, and upgrades older copies of Amp. Amp can update itself between deployments. |
-| `update.py` | Creates the personal proxy configuration from a subscription. Later updates refresh servers and routing rules while keeping local settings. |
+| `switch.sh` | Builds the configuration for the current machine and starts `activation/activate.sh` independently of the terminal, so a dropped connection won’t interrupt activation. |
+| `activation/activate.sh` | Applies the new configuration and tries to restart Amp Runner or REX if activation stopped a previously running service. On pop-os it sets Helium as the default browser after the agent checks succeed. |
+| `activation/host.sh` | Checks that the machine is supported and converts its short hostname to lowercase for the configuration name and Runner ID. |
+| `agents/install.sh` | Installs a verified Amp CLI only if missing and checks all three agent versions. Amp updates itself. |
 
 ### Supporting files
 
 - `flake.lock` records the exact revisions of Home Manager and the Nix package collection used for builds.
 - `nix.conf` enables flakes, the Nix feature that makes `flake.nix` the entry point. It also sets directory and parallel build preferences.
 - `.gitignore` tells Git to ignore common private files, downloaded dependencies, and local build results.
-- `test_update.py` checks that a new proxy starts safely and leaves existing settings alone.
+- `proxy/test_update.py` checks that a new proxy starts safely and leaves existing settings alone.
 
 ## Setup on a new machine
 
-Start with an existing user account on a compatible Ubuntu machine. The repository can rebuild the account’s tools, terminal settings, and background service definitions. Initial downloads need network access before the personal proxy is available.
+Place this reviewed checkout at `~/.config/home-manager`. For a new Ubuntu account follow [the setup guide](machine-setup/README.md). If the expected single-user Nix profile already works, you can run `bash ~/.config/home-manager/adopt.sh check` and then `bash ~/.config/home-manager/adopt.sh apply` without running `bootstrap.sh`. Review existing files and keep `.before-home-manager` backups until migration is complete. Initial downloads need network access before the personal proxy is available.
+
+If a generation already exists, inspect `journalctl --user -u home-manager-activate.service -e` before retrying. Application installation can fail after activation. Fix the failed step and use `switch.sh` instead of repeating adoption.
 
 The repository does not restore private settings or data. To complete setup:
 
@@ -120,12 +133,8 @@ The repository does not restore private settings or data. To complete setup:
 
 ### System-wide Tailscale
 
-REX uses the host’s Tailscale connection. On each machine that needs it, run `bash ~/.config/home-manager/install-tailscale.sh` as `luke`. The script downloads the pinned Ubuntu package, checks its SHA-256, then uses `sudo` to install it and enable `tailscaled` at boot. It starts the service immediately. Existing devices can reconnect with their saved settings.
-
-On a new device, run `sudo tailscale up` and follow the sign-in link privately. Check `tailscale status` before enabling REX separately. The installer does not enable REX, Tailscale SSH, subnet routing or exit node advertising.
-
-Run the same script after a version change. Upgrades can interrupt Tailscale connections, so use a console or an independent SSH connection. Neither `bootstrap.sh` nor `switch.sh` runs this privileged step.
+Tailscale serves the whole host, including REX. Follow [the setup guide](machine-setup/README.md) once to configure the stable APT source. Normal system upgrades then maintain Tailscale. Check `tailscale status` and the access rules before enabling REX separately. Changing REX does not require disconnecting the host.
 
 ## Rollback
 
-Switching to an earlier Home Manager configuration can restore managed settings. It does not roll back Tailscale, its device identity, the separately installed agent binaries or private files, and it cannot recover lost work.
+Switching to an earlier Home Manager generation restores managed settings and its Nix-managed Pi and REX links. For generations before that migration, restore the `.before-nix` entries manually. Before returning to a generation that owns `~/.local/bin/mise`, move the standalone binary aside, then run `mise reshim` after switching. Home Manager cannot roll back APT packages, Amp CLI, standalone mise, its installed tools, Tailscale identity or private files.

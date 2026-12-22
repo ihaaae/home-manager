@@ -31,7 +31,10 @@ in {
   nix.assumeXdg = true;
   xdg.configFile."nix/nix.conf".source = ./nix.conf;
 
-  home.packages = with pkgs; [ gh git sqlite ruff shellcheck universal-ctags ];
+  home.packages = [ pkgs.ruff ];
+  home.activation.checkSystemTools = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
+    /bin/bash ${./activation/check-tools.sh}
+  '';
   home.sessionVariables = paths;
   systemd.user.sessionVariables = paths;
 
@@ -40,10 +43,10 @@ in {
   xdg.configFile."git/config".text = ''
     [credential "https://github.com"]
       helper =
-      helper = !${pkgs.gh}/bin/gh auth git-credential
+      helper = !/usr/bin/gh auth git-credential
     [credential "https://gist.github.com"]
       helper =
-      helper = !${pkgs.gh}/bin/gh auth git-credential
+      helper = !/usr/bin/gh auth git-credential
     [include]
       path = ${configHome}/git/local.conf
   '';

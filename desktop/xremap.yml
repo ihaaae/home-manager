@@ -151,10 +151,28 @@ keymap:
       Alt_L-Enter: Ctrl-Alt-Enter
       Alt_L-Shift-Enter: Ctrl-Alt-Shift-Enter
 
+  # Use Preview's page and history shortcuts before the shared Home/End rules.
+  - mode: command
+    application: { only: org.gnome.Evince }
+    exact_match: true
+    remap:
+      W: [Ctrl-W, { set_mode: closing }]
+      G: Ctrl-G
+      Shift-G: Ctrl-Shift-G
+      L: Ctrl-L
+      Left: Shift-PageUp
+      Right: Shift-PageDown
+      LeftBrace: Alt-P
+      RightBrace: Alt-N
+      D: Ctrl-D
+      Shift-D: Ctrl-Shift-D
+      R: Ctrl-R
+      Shift-S: Ctrl-S
+
   # Only known GUI clients get Ctrl+C. Never infer a text field from a title.
   - mode: command
     application: &gui
-      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop, md.obsidian.Obsidian,
+      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop, md.obsidian.Obsidian, org.gnome.Evince,
              com.system76.CosmicEdit, com.system76.CosmicFiles, com.system76.CosmicFilesDialog,
              libreoffice-writer, libreoffice-calc, libreoffice-impress, org.gnome.TextEditor]
     exact_match: true

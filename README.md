@@ -38,6 +38,8 @@ With the keyboard connected over Bluetooth, run `sudo bash ~/.config/home-manage
 
 Right Command keeps the original Super shortcuts, including Super+T. Left Command uses [the application shortcuts](xremap.yml). For example, Command+C copies in Monstar and Helium, while Ctrl+C still interrupts a terminal command. Unassigned left Command combinations do nothing. Ctrl+Left/Right switches workspaces in every application. Use left Option+Left/Right to move by word in supported text fields. Ctrl+Space still switches input methods.
 
+In graphical Emacs, enable `my-mac-keys-mode` for left Command editing shortcuts. xremap sends Super instead of Ctrl so Emacs keeps its own Ctrl bindings. For Command+A, Command+X and Command+arrows, xremap adds Ctrl+Alt to avoid COSMIC shortcuts.
+
 Run `systemctl --user stop xremap.service` to restore native input for the session and `systemctl --user start xremap.service` to resume. If the keyboard disconnects with Command down, tap left Command after reconnecting to release the shortcut mode.
 
 ### Desktop browser

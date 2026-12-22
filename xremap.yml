@@ -49,6 +49,28 @@ keymap:
       Shift-Tab: Shift-Tab
       Esc: Esc
 
+  # COSMIC consumes Super+A/X and Super+arrows. my-mac-keys-mode accepts
+  # these shortcuts with an extra Ctrl+Alt to bypass the desktop bindings.
+  - mode: command
+    application: { only: emacs }
+    exact_match: true
+    remap:
+      A: Super-Ctrl-Alt-A
+      C: Super-C
+      X: Super-Ctrl-Alt-X
+      V: Super-V
+      Z: Super-Z
+      Shift-Z: Super-Shift-Z
+      Backspace: [Super-Backspace, { set_mode: deleting }]
+      Left: Super-Ctrl-Alt-Left
+      Right: Super-Ctrl-Alt-Right
+      Up: Super-Ctrl-Alt-Up
+      Down: Super-Ctrl-Alt-Down
+      Shift-Left: Super-Ctrl-Alt-Shift-Left
+      Shift-Right: Super-Ctrl-Alt-Shift-Right
+      Shift-Up: Super-Ctrl-Alt-Shift-Up
+      Shift-Down: Super-Ctrl-Alt-Shift-Down
+
   - mode: command
     application:
       only: dev.rockorager.monstar

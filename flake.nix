@@ -13,19 +13,21 @@
 
   outputs = { nixpkgs, home-manager, monstar, ... }:
     let
-      makeHome = extraModules: home-manager.lib.homeManagerConfiguration {
+      makeHome = { wayland ? false, extraModules ? [] }: home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        extraSpecialArgs = { inherit monstar; };
+        extraSpecialArgs = { inherit monstar wayland; };
         modules = [ ./home.nix ] ++ extraModules;
       };
-      home = makeHome [ ];
-      desktop = makeHome [ ./desktop.nix ];
+      home = makeHome {};
     in {
       homeConfigurations = {
         "luke@a800" = home;
         "luke@h100" = home;
         "luke@3090" = home;
-        "luke@pop-os" = desktop;
+        "luke@pop-os" = makeHome {
+          wayland = true;
+          extraModules = [ ./desktop ];
+        };
       };
     };
 }

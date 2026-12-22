@@ -28,4 +28,14 @@ if [[ ${host,,} == pop-os ]]; then
       exit 1
     fi
   done
+  if [[ ! -x /usr/bin/helium || ! -r /usr/share/applications/helium.desktop ]]; then
+    echo 'Install helium-bin from the official APT source first. See machine-setup/README.md.' >&2
+    exit 1
+  fi
+  for file in "$HOME/.local/bin/helium" "$HOME/.local/share/applications/helium.desktop"; do
+    if [[ -e $file || -L $file ]]; then
+      echo "Back up $file before switching. It can hide the system browser." >&2
+      exit 1
+    fi
+  done
 fi

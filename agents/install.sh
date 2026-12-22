@@ -63,34 +63,3 @@ if [[ ! $bin/pi -ef $dest/pi ]]; then
   ln -s "../opt/pi-$version/pi" "$tmp/pi-link"
   replace_binary "$tmp/pi-link" "$bin/pi"
 fi
-
-source "$(dirname "$0")/../activation/host.sh"
-[[ $host == pop-os ]] || exit 0
-
-version=0.23.4.1
-release=helium-$version-x86_64_linux
-dest=$HOME/.local/opt/helium-$version
-if [[ ! -d $dest ]]; then
-  # The login shell sets this proxy only when sing-box owns the listener.
-  if [[ ${https_proxy:-} != http://127.0.0.1:2081 ]]; then
-    echo 'Start sing-box and rerun switch.sh to download Helium.' >&2
-    exit 1
-  fi
-  fetch "https://github.com/imputnet/helium-linux/releases/download/$version/$release.tar.xz" helium.tar.xz \
-    05ecfa04c5a3297046156afccb72c3962d2108fa46d9566399e03a763d3fd3fa
-  tar -xJf "$tmp/helium.tar.xz" -C "$tmp"
-  mv -T "$tmp/$release" "$dest"
-fi
-[[ $("$dest/helium-wrapper" --version) == "Helium $version "* ]] || { echo 'Unexpected Helium version.' >&2; exit 1; }
-if [[ ! $bin/helium -ef $dest/helium-wrapper ]]; then
-  ln -s "../opt/helium-$version/helium-wrapper" "$tmp/helium-link"
-  replace_binary "$tmp/helium-link" "$bin/helium"
-fi
-
-# COSMIC launchers don't inherit the login shell's PATH.
-data=${XDG_DATA_HOME:-$HOME/.local/share}
-install -Dm644 "$dest/product_logo_256.png" "$data/icons/hicolor/256x256/apps/helium.png"
-sed "s|^Exec=helium|Exec=$bin/helium|" "$dest/helium.desktop" > "$tmp/helium.desktop"
-install -Dm644 "$tmp/helium.desktop" "$data/applications/helium.desktop"
-# xdg-settings set moves MimeType into the last desktop action on COSMIC.
-xdg-mime default helium.desktop text/html x-scheme-handler/http x-scheme-handler/https

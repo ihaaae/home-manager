@@ -28,8 +28,14 @@ if [[ $status == 0 && -f $proxy/subscription && ! -e $proxy/config.json ]]; then
   systemctl --user start sing-box-update.timer sing-box-update.service || status=1
 fi
 if [[ $status == 0 ]]; then
+  here=$(dirname "$0")
+  source "$here/host.sh"
   # A fresh login picks up the proxy even on the first installation.
-  /bin/bash -l "$(dirname "$0")/../agents/install.sh" || status=1
+  /bin/bash -l "$here/../agents/install.sh" || status=1
+  if [[ $status == 0 && $host == pop-os ]]; then
+    # xdg-settings set moves MimeType into the last desktop action on COSMIC.
+    xdg-mime default helium.desktop text/html x-scheme-handler/http x-scheme-handler/https || status=1
+  fi
 fi
 echo "Activation and service checks finished with status $status"
 exit "$status"

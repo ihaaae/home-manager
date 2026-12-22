@@ -60,3 +60,11 @@ Normal system upgrades now select the Tailscale version. Check `apt-cache policy
 ## Grant keyboard access on pop-os
 
 Connect the trusted Keychron K3 Max over Bluetooth. Review `bash ~/.config/home-manager/machine-setup/install-keychron.sh` as `luke`. Installing the rule lets every process running as `luke` read raw keystrokes, including passwords, from the matched keyboard interface and Bluetooth address. With approval run `sudo bash ~/.config/home-manager/machine-setup/install-keychron.sh`, check `/dev/uinput` write access separately and restart `xremap.service` as a user service. To revoke access, stop xremap, remove `/etc/udev/rules.d/99-luke-keychron.rules` as administrator, reload udev rules and reconnect the keyboard.
+
+## Repair encrypted boot on pop-os
+
+Connect the trusted Keychron K3 Max over Bluetooth. Run `sudo ~/.config/home-manager/machine-setup/repair_i915.py check` to build a temporary image with Intel graphics, NVIDIA and Bluetooth. Run `apply` instead of `check` to install it, then `verify` to check the images and recovery files. Run these commands separately from Home Manager and kernel updates. The script does not reboot.
+
+**The unencrypted EFI partition will contain the keyboard pairing keys and Bluetooth adapter state.** The script rejects images containing other devices' BlueZ records. Keep a USB cable handy for the boot menu and recovery. Test the unlock prompt with the monitor connected to the motherboard and the keyboard in Bluetooth mode. Re-pairing the keyboard can invalidate the copy in the boot image.
+
+If the new image fails, reconnect the display to NVIDIA, hold Space at power-on and choose **Pop!_OS before i915 repair**. Run `sudo ~/.config/home-manager/machine-setup/repair_i915.py rollback` to restore the original images and remove the extra boot entry and dracut setting. The backup stays under `/var/backups/`. Test before updating the kernel: the recovery entry is a snapshot, and rollback refuses to overwrite later kernel or image changes. Home Manager cannot undo this repair.

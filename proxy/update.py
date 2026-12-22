@@ -97,6 +97,7 @@ def merge(config, remote):
         raise ValueError('incomplete subscription')
     if not any(n['type'] == 'selector' and n['tag'] == config['route']['final'] for n in nodes):
         raise ValueError('missing local selector')
+    rules.insert(0, {'ip_cidr': '192.168.100.0/24', 'port': 443, 'outbound': 'direct'})
     for node in nodes:
         previous = local.get(node['tag'])
         validate_node(node, previous)

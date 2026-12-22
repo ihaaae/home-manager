@@ -11,6 +11,8 @@ with patch.dict(os.environ, STATE_DIRECTORY='/unused'):
 
 
 class SubscriptionSetup(unittest.TestCase):
+    lan_https = {'ip_cidr': '192.168.100.0/24', 'port': 443, 'outbound': 'direct'}
+
     def setUp(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.config = root / 'config.json'
@@ -45,7 +47,7 @@ class SubscriptionSetup(unittest.TestCase):
                                               'listen': '127.0.0.1', 'listen_port': 2081}])
         self.assertNotIn('external_controller', local['experimental']['clash_api'])
         self.assertEqual(local['outbounds'], self.remote['outbounds'])
-        self.assertEqual(local['route']['rules'], self.remote['route']['rules'])
+        self.assertEqual(local['route']['rules'], [self.lan_https, *self.remote['route']['rules']])
         local['dns']['strategy'] = 'ipv4_only'
         self.config.write_text(json.dumps(local))
         before = self.config.stat().st_ino
@@ -61,7 +63,8 @@ class SubscriptionSetup(unittest.TestCase):
         update.main()
         website = {'domain': ['tailscale.com', 'www.tailscale.com', 'wwwv2.tailscale.com'],
                    'outbound': 'proxy'}
-        self.assertEqual(json.loads(self.config.read_bytes())['route']['rules'], [process, website, bypass])
+        self.assertEqual(json.loads(self.config.read_bytes())['route']['rules'],
+                         [self.lan_https, process, website, bypass])
         update.main()
         self.probe.assert_called_once()
 
@@ -74,14 +77,15 @@ class SubscriptionSetup(unittest.TestCase):
         fallback = self.remote['route']['rules'][0]
         self.remote['route']['rules'] = [exception, cn, fallback]
         update.main()
-        self.assertEqual(json.loads(self.config.read_bytes())['route']['rules'], [exception, cn, fallback])
+        self.assertEqual(json.loads(self.config.read_bytes())['route']['rules'],
+                         [self.lan_https, exception, cn, fallback])
         domestic = {'type': 'remote', 'tag': 'sukka-domestic', 'format': 'source',
                     'url': 'https://example.invalid/domestic.json'}
         self.remote['route']['rule_set'] = [dict(existing, url='https://example.invalid/new.srs'), domestic]
         update.main()
         route = json.loads(self.config.read_bytes())['route']
         self.assertEqual(route['rule_set'], [existing, domestic])
-        self.assertEqual(route['rules'], [exception, dict(cn, rule_set='sukka-domestic'), cn, fallback])
+        self.assertEqual(route['rules'], [self.lan_https, exception, dict(cn, rule_set='sukka-domestic'), cn, fallback])
         before = self.config.stat().st_ino
         update.main()
         self.assertEqual(self.config.stat().st_ino, before)

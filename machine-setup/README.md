@@ -44,3 +44,15 @@ The installer checks the pinned Nix download and uses Home Manager's XDG setting
 - If a build fails before activation, fix the cause and repeat the check. A working Nix profile is reused. Preserve and merge conflicting backups manually.
 - If disconnected, first read `journalctl --user -u home-manager-activate.service -e`. Wait for any running job. A generation may already exist even when the proxy or application installation failed. Fix the failed stage, then run `bash ~/.config/home-manager/switch.sh` for an adopted account. Do not repeat first-time backups.
 - Routine updates only need the Home Manager checkout. Its generations do not restore external binaries, private data or the system changes below.
+
+## Maintain host networking separately
+
+Tailscale serves the whole host. Neither stopping REX nor removing a user configuration authorizes disconnecting the machine. If an administrator supplies Tailscale, leave updates to them. Otherwise check the package and service first:
+
+```bash
+bash ~/.config/home-manager/machine-setup/install-tailscale.sh check
+```
+
+Check enrollment privately and keep a console or SSH connection independent of Tailscale. With approval, run `bash ~/.config/home-manager/machine-setup/install-tailscale.sh apply` once. It configures the [official stable Ubuntu source](https://pkgs.tailscale.com/stable/) with a dedicated signing key and refreshes its index. Review conflicting sources manually. For an existing installation, including a manually installed `.deb`, this leaves the installed version and service state unchanged. For a new installation it installs Tailscale and enables `tailscaled` immediately and at boot. Sign in privately with `sudo tailscale up` if needed. Verify `tailscale status` and the intended clients. This does not authorize REX, Tailscale SSH, exit nodes or subnet routes.
+
+Normal system upgrades now select the Tailscale version. Check `apt-cache policy tailscale` for the stable source and candidate. No separate upgrade script, client auto-update or unattended-upgrades policy change is required. **Package upgrades can restart networking.** Keep an independent connection when upgrading.

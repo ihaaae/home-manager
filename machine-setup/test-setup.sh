@@ -101,6 +101,30 @@ if HOME_MANAGER_BACKUP_EXT=before-home-manager HOME_MANAGER_BACKUP_OVERWRITE=1 H
 grep -F 'Checking user applications' /tmp/log
 [[ -e /tmp/installer-ran ]]
 mv /tmp/setup "$setup"
+mkdir /etc/apt/sources.list.d
+apt-cache() { echo "apt-cache $*" >> /tmp/services; }
+export -f apt-cache
+bash "$setup/install-tailscale.sh"
+grep -F 'is-active tailscaled.service' /tmp/services
+[[ ! -e /tmp/privileged && ! -e /tmp/download ]]
+touch /usr/share/keyrings/tailscale-archive-keyring.gpg
+sudo() {
+  case "$1" in
+    install) "$@" ;;
+    apt-get) [[ ${!#} == update ]] && echo update >> /tmp/services ;;
+    *) return 1 ;;
+  esac
+}
+export -f sudo
+bash "$setup/install-tailscale.sh" apply
+list=/etc/apt/sources.list.d/tailscale.list
+grep -F 'signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu ' "$list"
+bash "$setup/install-tailscale.sh" apply
+[[ $(grep -cx update /tmp/services) == 2 ]]
+echo 'administrator-managed' > "$list"
+if bash "$setup/install-tailscale.sh" apply; then exit 1; fi
+grep -Fx 'administrator-managed' "$list"
+if grep -E 'enable |start |restart |stop ' /tmp/services; then exit 1; fi
 dpkg-query() { [[ ${!#} == git || ${READY:-} == yes ]] && echo installed; }
 sudo() { echo "sudo $*" >> /tmp/tools; }
 apt-get() { echo "$*" >> /tmp/tools; }

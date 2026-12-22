@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 with patch.dict(os.environ, STATE_DIRECTORY='/unused'):
-    import update
+    from . import update
 
 
 class SubscriptionSetup(unittest.TestCase):

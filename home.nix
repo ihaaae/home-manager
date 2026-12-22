@@ -21,7 +21,7 @@ let
     WGETRC = "${configHome}/wget/wgetrc";
   };
 in {
-  imports = [ (import ./agents.nix commandPath) (import ./zsh.nix shell) ./sing-box.nix ./tools.nix ];
+  imports = [ (import ./agents.nix commandPath) (import ./zsh.nix shell) ./proxy ./tools.nix ];
   systemd.user.tmpfiles.rules = [
     "d %h/.local/state/atuin/logs 0700 - - -"
     "d %h/.local/state/bash 0700 - - -"

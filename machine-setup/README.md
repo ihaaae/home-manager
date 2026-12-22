@@ -1,0 +1,46 @@
+# Linux machine setup
+
+`bootstrap.sh` prepares single-user Nix and hands the account to Home Manager. It never installs Tailscale, grants keyboard access, modifies boot images or enables remote access. Each maintenance command below requires a separate decision. Run these scripts as `luke` unless a command explicitly uses `sudo`.
+
+## Prepare a new account
+
+Use Ubuntu or an Ubuntu derivative on x86_64 with `/home/luke`, a systemd user session, Bash, Git, curl, CA certificates, tar, xz and iproute2. If Nix is absent, ask the administrator for an empty `/nix` owned by `luke`. Never take over an existing installation. Ask separately about lingering if user services must survive logout.
+
+Clone the [Home Manager repository](../README.md) into `~/.config/home-manager` or reuse the existing checkout without resetting it. This directory is part of that checkout. Register new hosts in `flake.nix` and `activation/host.sh` at the repository root. Review the revision and local edits before running setup.
+
+### Prepare system packages before adoption or migration
+
+Prefer APT (Ubuntu, official sources and PPAs), then Nix, then mise. For faster shell hooks, install the [optimized upstream mise binary](https://mise.jdx.dev/installing-mise.html) as `luke` before adoption. On a fresh account, review `https://mise.run` and run `curl -qfsSL https://mise.run | sh`. Home Manager already configures both shells. Use `~/.local/bin/mise self-update --no-plugins` for later upgrades.
+
+When replacing a Home Manager symlink, first build the new generation. Stage the upstream installer in a temporary directory with `MISE_INSTALL_PATH` set to an unused path ending in `/mise`. Verify its version, back up the old link and atomically replace it with the executable. Check that `~/.local/bin/mise` is a regular file owned by `luke`. Home Manager refreshes the shims on activation. Follow its README for the separate Pi and REX link migration.
+
+Run `bash ~/.config/home-manager/machine-setup/install-tools.sh check` to simulate installing missing packages. After reviewing the plan, run `bash ~/.config/home-manager/machine-setup/install-tools.sh apply`. Ubuntu maintains Git, ShellCheck, Universal Ctags and the SQLite CLI through normal upgrades. On pop-os the script also installs direnv, Fcitx 5, its desktop frontends and configuration tool, Rime and the Lua plugin for Flypy. Servers still use Nix for direnv. If `/usr/bin/ctags` points elsewhere, review `update-alternatives --display ctags` before changing the system-wide selection. Home Manager does not change alternatives.
+
+Run `bash ~/.config/home-manager/machine-setup/install-gh.sh check` to verify [GitHub's official APT repository](https://github.com/cli/cli/blob/trunk/docs/install_linux.md). With approval, run `bash ~/.config/home-manager/machine-setup/install-gh.sh apply` to add its dedicated keyring and source and install `gh`. Check `apt-cache policy gh` before switching. Existing installations wait for normal APT upgrades. Git uses `/usr/bin/gh` for GitHub and Gist credentials.
+
+On **pop-os only**, run `bash ~/.config/home-manager/machine-setup/install-helium.sh check` to verify the [official repository](https://helium.computer/download) and its signing key (`BE677C1989D35EAB2C5F26C9351601AD01D6378E`). With approval, run `bash ~/.config/home-manager/machine-setup/install-helium.sh apply`. This adds a third-party APT source with a dedicated keyring and installs `helium-bin`, including its AppArmor profile. Review the candidate and package changes at the APT prompt. Future versions follow normal APT upgrades.
+
+Check `/usr/bin/helium --version` and the system launcher before migrating an existing browser. Close Helium. Rename the old `~/.local/bin/helium` symlink, `~/.local/share/applications/helium.desktop` and `~/.local/share/icons/hicolor/256x256/apps/helium.png` in place with a `.before-apt` suffix if present. Inspect conflicts first. Keep the old installation under `~/.local/opt` and leave the browser profile untouched. To restore the old launchers, reverse the renames. Home Manager generations do not restore APT packages or these files.
+
+Run `bash ~/.config/home-manager/activation/check-tools.sh` on every target. For an existing Home Manager installation, continue with `switch.sh` instead of first adoption.
+
+### Adopt a new account
+
+```bash
+bash ~/.config/home-manager/machine-setup/bootstrap.sh check
+```
+
+This checks local prerequisites, reports the Home Manager revision and changes, and checks for common file conflicts. It does not test downloads or predict every change. Arrange connectivity for APT, Nix, mise and Emacs before relying on the personal proxy. Save private Git settings in `~/.config/git/local.conf` (0600). Keep an independent connection during activation.
+
+```bash
+bash ~/.config/home-manager/machine-setup/bootstrap.sh apply
+```
+
+The installer checks the pinned Nix download and uses Home Manager's XDG settings. It removes only a duplicate legacy profile link created during installation. Home Manager builds the selected configuration, backs up conflicting regular files with `.before-home-manager` and applies it. Review the backups and verify a fresh login, noninteractive SSH and installed applications. Restore personal files and credentials separately. Enable remote services only as requested, following Home Manager's instructions.
+
+## Resume after a failure
+
+- If Nix is incomplete or has another layout, inspect the profile and `/nix` with the administrator. Do not remove the store, change ownership or reinstall over it.
+- If a build fails before activation, fix the cause and repeat the check. A working Nix profile is reused. Preserve and merge conflicting backups manually.
+- If disconnected, first read `journalctl --user -u home-manager-activate.service -e`. Wait for any running job. A generation may already exist even when the proxy or application installation failed. Fix the failed stage, then run `bash ~/.config/home-manager/switch.sh` for an adopted account. Do not repeat first-time backups.
+- Routine updates only need the Home Manager checkout. Its generations do not restore external binaries, private data or the system changes below.

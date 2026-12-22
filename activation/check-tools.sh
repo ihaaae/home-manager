@@ -15,3 +15,11 @@ if [[ ! -x /usr/bin/git || ! -x /usr/bin/shellcheck || ! -x /usr/bin/ctags ||
   echo 'Install git, shellcheck and universal-ctags via APT and select Universal Ctags for /usr/bin/ctags before switching.' >&2
   exit 1
 fi
+read -r host < /proc/sys/kernel/hostname
+host=${host%%.*}
+if [[ ${host,,} == pop-os ]]; then
+  if [[ ! -x /usr/bin/direnv ]]; then
+    echo 'Install direnv via APT before switching.' >&2
+    exit 1
+  fi
+fi

@@ -1,5 +1,5 @@
 commandPath:
-{ config, pkgs, ... }:
+{ config, lib, pkgs, systemDirenv, ... }:
 let
   inherit (config.xdg) configHome dataHome stateHome;
   shell = pkgs.replaceVars ./shell.sh { inherit commandPath; };
@@ -19,9 +19,14 @@ in {
   home.file.".bashrc".source = shell;
 
   programs.direnv = {
-    enable = true;
+    enable = !systemDirenv;
     nix-direnv.enable = true;
   };
+  # With Ubuntu's direnv, Home Manager doesn't install the extension or Zsh hook.
+  xdg.configFile."direnv/lib/hm-nix-direnv.sh" = lib.mkIf systemDirenv {
+    source = "${pkgs.nix-direnv}/share/nix-direnv/direnvrc";
+  };
+  programs.zsh.initContent = lib.mkIf systemDirenv ''eval "$(/usr/bin/direnv hook zsh)"'';
 
   programs.atuin = {
     enable = true;

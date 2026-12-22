@@ -9,6 +9,9 @@ source "$HOME/.config/home-manager/activation/host.sh"
 
 # Only fill gaps. Leave upgrades and the manual/automatic flag of existing packages to APT.
 packages=(git shellcheck universal-ctags sqlite3)
+if [[ ${host:?} == pop-os ]]; then
+  packages+=(direnv)
+fi
 missing=()
 for package in "${packages[@]}"; do
   if [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) != installed ]]; then

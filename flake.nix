@@ -13,9 +13,9 @@
 
   outputs = { nixpkgs, home-manager, monstar, ... }:
     let
-      makeHome = { wayland ? false, extraModules ? [] }: home-manager.lib.homeManagerConfiguration {
+      makeHome = { wayland ? false, systemDirenv ? false, extraModules ? [] }: home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        extraSpecialArgs = { inherit monstar wayland; };
+        extraSpecialArgs = { inherit monstar wayland systemDirenv; };
         modules = [ ./home.nix ] ++ extraModules;
       };
       home = makeHome {};
@@ -26,6 +26,7 @@
         "luke@3090" = home;
         "luke@pop-os" = makeHome {
           wayland = true;
+          systemDirenv = true;
           extraModules = [ ./desktop ];
         };
       };

@@ -10,6 +10,8 @@ in
 {
   home.packages = [ terminal ];
 
+  xdg.configFile."monstar/config".text = "theme = Rose Pine\n";
+
   systemd.user.services.xremap = {
     Unit = {
       Description = "Keychron K3 Max shortcuts for COSMIC";

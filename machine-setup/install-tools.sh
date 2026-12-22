@@ -10,7 +10,8 @@ source "$HOME/.config/home-manager/activation/host.sh"
 # Only fill gaps. Leave upgrades and the manual/automatic flag of existing packages to APT.
 packages=(git shellcheck universal-ctags sqlite3)
 if [[ ${host:?} == pop-os ]]; then
-  packages+=(direnv)
+  # Flypy uses Lua, which librime only recommends.
+  packages+=(direnv fcitx5 fcitx5-frontend-all fcitx5-config-qt fcitx5-rime librime-plugin-lua)
 fi
 missing=()
 for package in "${packages[@]}"; do

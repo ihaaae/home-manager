@@ -113,9 +113,10 @@ in
   i18n.inputMethod = {
     enable = true;
     type = "fcitx5";
+    # Keep a matching GTK input module for Nix Emacs, not a second daemon.
+    package = lib.mkForce pkgs.fcitx5-gtk;
     fcitx5 = {
       waylandFrontend = true;
-      addons = [ pkgs.fcitx5-rime ];
       settings.inputMethod = {
         GroupOrder."0" = "Default";
         "Groups/0" = {
@@ -128,6 +129,9 @@ in
       };
     };
   };
+  systemd.user.services.fcitx5-daemon.Service.ExecStart = lib.mkForce "/usr/bin/fcitx5";
+  # Let Ubuntu's Qt applications discover their own input plugins.
+  home.sessionSearchVariables.QT_PLUGIN_PATH = lib.mkForce [ ];
 
   # Desktop launchers can start applications without sourcing the login shell.
   systemd.user.sessionVariables = config.i18n.inputMethod.fcitx5.sessionVariables // {

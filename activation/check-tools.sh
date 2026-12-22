@@ -22,4 +22,10 @@ if [[ ${host,,} == pop-os ]]; then
     echo 'Install direnv via APT before switching.' >&2
     exit 1
   fi
+  for package in fcitx5 fcitx5-frontend-all fcitx5-config-qt fcitx5-rime librime-plugin-lua; do
+    if [[ $(/usr/bin/dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) != installed ]]; then
+      echo "Install $package via APT before switching." >&2
+      exit 1
+    fi
+  done
 fi

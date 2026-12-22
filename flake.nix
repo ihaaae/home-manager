@@ -35,7 +35,7 @@
         "luke@pop-os" = makeHome {
           wayland = true;
           systemDirenv = true;
-          extraModules = [ ./desktop ];
+          extraModules = [ ./desktop ./desktop/inkling.nix ];
         };
       };
     };

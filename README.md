@@ -19,7 +19,7 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 
 All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim and Emacs and sets up the Emacs configuration on first use.
 
-`flake.nix` selects the shared configuration for a800, h100 and 3090. On pop-os it adds the desktop module, selects Wayland Emacs and uses Ubuntu’s direnv. Each host can select Ubuntu’s direnv independently of its desktop configuration.
+`flake.nix` selects the shared configuration for a800, h100 and 3090. On pop-os it adds the desktop and Inkling modules, selects Wayland Emacs and uses Ubuntu’s direnv. Each host can select Ubuntu’s direnv independently of its desktop configuration.
 
 | Directory | Purpose |
 | --- | --- |
@@ -27,8 +27,16 @@ All machines use `home.nix` for account settings, shared environment variables, 
 | [shell/](shell/) | `default.nix` connects Bash, Zsh, Atuin, direnv and mise. `shell.sh` sets up Nix, command paths and the proxy even for noninteractive SSH sessions. `tools.nix` installs missing mise tools, refreshes shims and preserves the uv path used by services. |
 | [agents/](agents/) | Installs Pi and REX from their official flakes and defines the Amp Runner and REX user services. All machines share Runner options and use their hostnames as Runner IDs. |
 | [proxy/](proxy/) | Runs sing-box and schedules `update.py` every six hours. The updater creates the initial configuration and then refreshes servers and routing rules while keeping local settings. |
-| [desktop/](desktop/) | Configures desktop applications, keyboard shortcuts, input methods and desktop proxy settings. |
+| [desktop/](desktop/) | Configures desktop applications, keyboard shortcuts, input methods and desktop proxy settings. Only pop-os loads `inkling.nix`. |
 | [machine-setup/](machine-setup/README.md) | Contains first-time setup and system maintenance scripts. Home Manager does not run them. |
+
+### Local inference on pop-os
+
+Home Manager starts `inkling.service` at login. Strata loads Inkling 2 Mini on the first request and unloads it after 10 idle minutes. Local clients can use OpenAI Chat Completions (`/v1/chat/completions`), OpenAI Responses (`/v1/responses`) or Anthropic Messages (`/v1/messages`) at `http://127.0.0.1:8095` with model ID `inkling-2-mini`. The service requires no API key.
+
+Home Manager manages `~/.pi/agent/models.json` and registers Strata through OpenAI Chat Completions. Select the model with `/model` in Pi or run `pi --model strata/inkling-2-mini`. Pi manages its own default selection, credentials and sessions.
+
+After reinstalling the OS, mount the data disk at `/mnt/data` and restore the Strata runtime (`app`, `engine` and `tokenizer`) under `~/.local/share/inkling/`. Home Manager supplies the inference configuration, not the runtime or weights. If the disk was unavailable at login, run `systemctl --user start inkling` after mounting it. Back up Pi sessions separately from the weights in `/mnt/data/models/thinkingmachines/Inkling-2-Mini/`.
 
 ### Default editor
 

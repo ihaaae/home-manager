@@ -1,6 +1,9 @@
 commandPath:
-{ pkgs, ... }:
+{ pkgs, pi, rex, ... }:
 let
+  system = pkgs.stdenv.hostPlatform.system;
+  piPackage = pi.packages.${system}.default;
+  rexPackage = rex.packages.${system}.default;
   runner = pkgs.writeShellScript "amp-runner" ''
     set -eu
     source ${../activation/host.sh}
@@ -13,6 +16,10 @@ let
     Environment = "PATH=${commandPath}";
   };
 in {
+  # Keep the same entry points for clients that don't load the Nix profile.
+  home.file.".local/bin/pi".source = "${piPackage}/bin/pi";
+  home.file.".local/bin/rex".source = "${rexPackage}/bin/rex";
+
   # No WantedBy: remote access requires explicit opt-in.
   systemd.user.services.amp-runner = {
     Unit = {

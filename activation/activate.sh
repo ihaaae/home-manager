@@ -29,7 +29,7 @@ if [[ $status == 0 && -f $proxy/subscription && ! -e $proxy/config.json ]]; then
 fi
 if [[ $status == 0 ]]; then
   # A fresh login picks up the proxy even on the first installation.
-  /bin/bash -l "$(dirname "$0")/agents/install.sh" || status=1
+  /bin/bash -l "$(dirname "$0")/../agents/install.sh" || status=1
 fi
 echo "Activation and service checks finished with status $status"
 exit "$status"

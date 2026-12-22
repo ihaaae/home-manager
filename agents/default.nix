@@ -3,7 +3,7 @@ commandPath:
 let
   runner = pkgs.writeShellScript "amp-runner" ''
     set -eu
-    source ${./host.sh}
+    source ${../activation/host.sh}
     exec "$HOME/.local/bin/amp" --no-tui --runner-id "$host" \
       --remote-control-terminal --remote-control-portals --amp-env
   '';

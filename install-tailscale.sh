@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eo pipefail
 repo=$(dirname "$(realpath "$0")")
-source "$repo/agents/host.sh"
+source "$repo/activation/host.sh"
 if [[ $(dpkg --print-architecture) != amd64 ]]; then
   echo 'This Tailscale package requires amd64.' >&2
   exit 1

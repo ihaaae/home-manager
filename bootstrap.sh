@@ -5,7 +5,7 @@ if [[ $HOME != /home/luke || $(id -un) != luke || $(uname -m) != x86_64 ]]; then
   echo 'This configuration targets luke on x86_64 Linux with HOME=/home/luke.' >&2
   exit 1
 fi
-source "$repo/agents/host.sh"
+source "$repo/activation/host.sh"
 profile=$HOME/.local/state/nix/profile
 if [[ ! -x $profile/bin/nix ]]; then
   if [[ ! -O /nix || ! -w /nix || -e /nix/store ]]; then

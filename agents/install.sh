@@ -64,7 +64,7 @@ if [[ ! $bin/pi -ef $dest/pi ]]; then
   replace_binary "$tmp/pi-link" "$bin/pi"
 fi
 
-source "$(dirname "$0")/host.sh"
+source "$(dirname "$0")/../activation/host.sh"
 [[ $host == pop-os ]] || exit 0
 
 version=0.23.4.1

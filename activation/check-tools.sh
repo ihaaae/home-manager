@@ -1,5 +1,10 @@
 #!/bin/bash
 set -eo pipefail
+mise=$HOME/.local/bin/mise
+if [[ ! -f $mise || ! -x $mise || ! -O $mise || -L $mise ]]; then
+  echo 'Install the official mise binary at ~/.local/bin/mise before switching. See machine-setup/README.md.' >&2
+  exit 1
+fi
 if [[ ! -x /usr/bin/gh || ! -x /usr/bin/sqlite3 ]]; then
   echo 'Install GitHub CLI and SQLite with install-gh.sh and install-tools.sh in machine-setup before switching.' >&2
   exit 1

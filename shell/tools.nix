@@ -1,14 +1,5 @@
 { config, lib, pkgs, ... }:
 let
-  release = pkgs.fetchurl {
-    url = "https://github.com/jdx/mise/releases/download/v2026.12.8/mise-v2026.12.8-linux-x64";
-    executable = true;
-    hash = "sha256-OgE5Cd2Q8QDA30uBpds/OvJ/hzGQ2ePnc/GjZ6cW7rM=";
-  };
-  # mise interprets any executable name other than 'mise' as a tool shim.
-  mise = pkgs.runCommand "mise-2026.12.8" {} ''
-    install -Dm755 ${release} "$out/bin/mise"
-  '';
   tools = {
     python = "3.15.3";
     uv = "0.13.15";
@@ -19,11 +10,22 @@ let
 in {
   xdg.configFile."mise/config.toml".source = (pkgs.formats.toml {}).generate "config.toml" { inherit tools; };
   home.activation.installTools = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
-    (cd "$HOME" && run ${mise}/bin/mise install ${lib.escapeShellArgs versions})
+    (
+      cd "$HOME"
+      mise="$HOME/.local/bin/mise"
+      # Even an exact `mise install` can contact upstream for installed tools.
+      missing=()
+      for tool in ${lib.escapeShellArgs versions}; do
+        "$mise" where "$tool" >/dev/null 2>&1 || missing+=("$tool")
+      done
+      if (( ''${#missing[@]} )); then
+        run "$mise" install "''${missing[@]}"
+      fi
+      run "$mise" reshim
+    )
   '';
 
-  # Existing system services invoke these two paths directly.
-  home.file.".local/bin/mise".source = "${mise}/bin/mise";
+  # Existing services invoke uv directly, outside the shell's shims.
   home.file.".local/bin/uv".source = config.lib.file.mkOutOfStoreSymlink
     "${config.xdg.dataHome}/mise/installs/uv/${tools.uv}/.mise-bins/uv";
 }

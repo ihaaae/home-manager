@@ -1,0 +1,247 @@
+# Keychron K3 Max in Mac mode. Right Command remains Niri's Super.
+modmap:
+  # One physical W press closes at most one tab or window.
+  - mode: closing
+    remap:
+      W:
+        skip_key_event: true
+        release: { set_mode: command }
+  # Ignore auto-repeat so holding Command+Backspace cannot eat previous lines.
+  - mode: deleting
+    remap:
+      Backspace:
+        skip_key_event: true
+        release: { set_mode: command }
+  - mode: switching
+    remap:
+      LeftMeta:
+        skip_key_event: true
+        release: [{ release: LeftMeta }, { set_mode: default }]
+  - remap:
+      LeftMeta:
+        skip_key_event: true
+        press: { set_mode: command }
+        release: { set_mode: default }
+
+keymap:
+  # Translate physical Ctrl+arrows here, not in Niri. Synthesized
+  # Ctrl+arrows from Option below must still reach the text field.
+  # Ctrl+arrows mirror Super+arrows: left/right focus columns, up/down
+  # focus windows inside a column.
+  - mode: default
+    exact_match: true
+    remap:
+      Ctrl-Left: Super-Left
+      Ctrl-Right: Super-Right
+      Ctrl-Up: Super-Up
+      Ctrl-Down: Super-Down
+
+  # Hold Super until Command comes up, even across multiple Tab presses.
+  # Niri binds Super+Tab to Noctalia's window switcher, which follows Super
+  # release just like Alt+Tab.
+  - mode: command
+    exact_match: true
+    remap:
+      Tab: [{ press: LeftMeta }, Tab, { set_mode: switching }]
+      Shift-Tab: [{ press: LeftMeta }, Shift-Tab, { set_mode: switching }]
+      Space: Super-Space
+      Ctrl-Q: Super-Alt-L
+      Ctrl-F: Super-Shift-F
+  - mode: switching
+    exact_match: true
+    remap:
+      Tab: Tab
+      Shift-Tab: Shift-Tab
+      Esc: Esc
+
+  # Niri leaves Super+C and Super+V to Emacs. my-mac-keys-mode accepts
+  # Command+A/X and Command+arrows with Ctrl+Alt; Niri does not bind those
+  # combinations.
+  - mode: command
+    application: { only: emacs }
+    exact_match: true
+    remap:
+      A: Super-Ctrl-Alt-A
+      C: Super-C
+      X: Super-Ctrl-Alt-X
+      V: Super-V
+      Z: Super-Z
+      Shift-Z: Super-Shift-Z
+      Backspace: [Super-Backspace, { set_mode: deleting }]
+      Left: Super-Ctrl-Alt-Left
+      Right: Super-Ctrl-Alt-Right
+      Up: Super-Ctrl-Alt-Up
+      Down: Super-Ctrl-Alt-Down
+      Shift-Left: Super-Ctrl-Alt-Shift-Left
+      Shift-Right: Super-Ctrl-Alt-Shift-Right
+      Shift-Up: Super-Ctrl-Alt-Shift-Up
+      Shift-Down: Super-Ctrl-Alt-Shift-Down
+
+  - mode: command
+    application: { only: [helium, Helium, md.obsidian.Obsidian] }
+    exact_match: true
+    remap:
+      T: Ctrl-T
+      Shift-T: Ctrl-Shift-T
+      W: [Ctrl-W, { set_mode: closing }]
+      Shift-W: [Ctrl-Shift-W, { set_mode: closing }]
+      Shift-N: Ctrl-Shift-N
+      '1': Ctrl-1
+      '2': Ctrl-2
+      '3': Ctrl-3
+      '4': Ctrl-4
+      '5': Ctrl-5
+      '6': Ctrl-6
+      '7': Ctrl-7
+      '8': Ctrl-8
+      '9': Ctrl-9
+      Shift-LeftBrace: Ctrl-PageUp
+      Shift-RightBrace: Ctrl-PageDown
+
+  - mode: command
+    application: { only: [helium, Helium] }
+    exact_match: true
+    remap:
+      L: Ctrl-L
+      LeftBrace: Alt-Left
+      RightBrace: Alt-Right
+      R: Ctrl-R
+      Shift-R: Ctrl-Shift-R
+      D: Ctrl-D
+      Shift-D: Ctrl-Shift-D
+      Shift-B: Ctrl-Shift-B
+      Y: Ctrl-H
+      Shift-J: Ctrl-J
+      Shift-A: Ctrl-Shift-A
+      Shift-C: Ctrl-Shift-C
+      Alt_L-I: Ctrl-Shift-I
+      Alt_L-J: Ctrl-Shift-J
+      Alt_L-U: Ctrl-U
+      # Helium puts Settings last in its menu and has no Ctrl+Comma binding.
+      Comma: [Alt-F, { sleep: 120 }, End, Enter]
+
+  # Obsidian uses Ctrl+G for the graph outside search. Match before F3 below.
+  - mode: command
+    application: { only: md.obsidian.Obsidian }
+    exact_match: true
+    remap:
+      G: Ctrl-G
+      Shift-F: Ctrl-Shift-F
+      Alt_L-F: Ctrl-H
+      Comma: Ctrl-Comma
+      LeftBrace: Ctrl-Alt-Left
+      RightBrace: Ctrl-Alt-Right
+      E: Ctrl-E
+      B: Ctrl-B
+      I: Ctrl-I
+      K: Ctrl-K
+      L: Ctrl-L
+      Slash: Ctrl-Slash
+      Semicolon: Ctrl-Semicolon
+      Enter: Ctrl-Enter
+      Alt_L-Enter: Ctrl-Alt-Enter
+      Alt_L-Shift-Enter: Ctrl-Alt-Shift-Enter
+
+  # Use Preview's page and history shortcuts before the shared Home/End rules.
+  - mode: command
+    application: { only: org.gnome.Evince }
+    exact_match: true
+    remap:
+      W: [Ctrl-W, { set_mode: closing }]
+      G: Ctrl-G
+      Shift-G: Ctrl-Shift-G
+      L: Ctrl-L
+      Left: Shift-PageUp
+      Right: Shift-PageDown
+      LeftBrace: Alt-P
+      RightBrace: Alt-N
+      D: Ctrl-D
+      Shift-D: Ctrl-Shift-D
+      R: Ctrl-R
+      Shift-S: Ctrl-S
+
+  # Only known GUI clients get Ctrl+C. Never infer a text field from a title.
+  - mode: command
+    application: &gui
+      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop, md.obsidian.Obsidian, org.gnome.Evince,
+             com.system76.CosmicEdit, com.system76.CosmicFiles, com.system76.CosmicFilesDialog,
+             libreoffice-writer, libreoffice-calc, libreoffice-impress, org.gnome.TextEditor]
+    exact_match: true
+    remap:
+      C: Ctrl-C
+      X: Ctrl-X
+      V: Ctrl-V
+      Shift-V: Ctrl-Shift-V
+      A: Ctrl-A
+      Z: Ctrl-Z
+      Shift-Z: Ctrl-Shift-Z
+      F: Ctrl-F
+      G: F3
+      Shift-G: Shift-F3
+      S: Ctrl-S
+      Shift-S: Ctrl-Shift-S
+      O: Ctrl-O
+      N: Ctrl-N
+      P: Ctrl-P
+      Equal: Ctrl-Equal
+      Shift-Equal: Ctrl-Shift-Equal
+      Minus: Ctrl-Minus
+      '0': Ctrl-0
+      Left: Home
+      Right: End
+      Up: Ctrl-Home
+      Down: Ctrl-End
+      Shift-Left: Shift-Home
+      Shift-Right: Shift-End
+      Shift-Up: Ctrl-Shift-Home
+      Shift-Down: Ctrl-Shift-End
+
+  # Helium bundles Chromium 159, which deletes to the line start natively.
+  # The Shift+Home sequence below does not work in every web editor such as
+  # Perplexity.
+  - mode: command
+    application: { only: [Helium, helium] }
+    exact_match: true
+    remap:
+      Backspace: [Ctrl-Shift-Backspace, { set_mode: deleting }]
+
+  # Never send this sequence to a file list, terminal or unknown window.
+  - mode: command
+    application:
+      only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop, md.obsidian.Obsidian,
+             com.system76.CosmicEdit, org.gnome.TextEditor, libreoffice-writer]
+    exact_match: true
+    remap:
+      Backspace: [Shift-Home, Backspace, { set_mode: deleting }]
+
+  - mode: command
+    application: { only: libreoffice-writer }
+    exact_match: true
+    remap:
+      B: Ctrl-B
+      I: Ctrl-I
+      U: Ctrl-U
+
+  - mode: default
+    application: *gui
+    exact_match: true
+    remap:
+      Alt_L-Left: Ctrl-Left
+      Alt_L-Right: Ctrl-Right
+      Alt_L-Shift-Left: Ctrl-Shift-Left
+      Alt_L-Shift-Right: Ctrl-Shift-Right
+      Alt_L-Backspace: Ctrl-Backspace
+      Alt_L-Delete: Ctrl-Delete
+  - mode: default
+    application: { only: [com.system76.CosmicEdit, org.gnome.TextEditor, libreoffice-writer, md.obsidian.Obsidian] }
+    exact_match: true
+    remap:
+      Alt_L-Up: Ctrl-Up
+      Alt_L-Down: Ctrl-Down
+      Alt_L-Shift-Up: Ctrl-Shift-Up
+      Alt_L-Shift-Down: Ctrl-Shift-Down
+
+  # Unsupported shortcuts must not send bare letters to a shell or editor.
+  - mode: [command, switching, deleting, closing]
+    remap:
+      ANY: null

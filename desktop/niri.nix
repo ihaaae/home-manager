@@ -169,6 +169,7 @@
         Mod+Ctrl+V  { toggle-window-floating; }
         Mod+Shift+V { switch-focus-between-floating-and-tiling; }
         Mod+W { toggle-column-tabbed-display; }
+        Mod+Shift+2 hotkey-overlay-title="Screenshot a Region" { spawn-sh "noctalia msg screenshot-region"; }
         Print { screenshot; }
         Ctrl+Print { screenshot-screen; }
         Alt+Print { screenshot-window; }

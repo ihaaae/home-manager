@@ -23,6 +23,14 @@
         modules = [ ./home.nix ] ++ extraModules;
       };
       home = makeHome {};
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      nixosVm = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          ./nixos/vm.nix
+          home-manager.nixosModules.home-manager
+        ];
+      };
     in {
       homeConfigurations = {
         "luke@a800" = home;
@@ -33,6 +41,11 @@
           systemDirenv = true;
           extraModules = [ ./desktop ./desktop/inkling.nix ./desktop/niri.nix ];
         };
+      };
+      nixosConfigurations.nixos-vm = nixosVm;
+      packages.x86_64-linux = {
+        nixos-vm-image = nixosVm.config.system.build.qcow2;
+        nixos-vm-run = import ./nixos/vm-run.nix { inherit pkgs; };
       };
     };
 }

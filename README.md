@@ -48,7 +48,7 @@ Edit the checkout directly and use `git -C ~/.emacs.d pull --ff-only` to update 
 
 ### Desktop terminal
 
-Home Manager sets [Monstar](https://github.com/rockorager/monstar) as the default terminal in COSMIC. Press Super+T to open it. COSMIC Terminal remains available in the launcher. Each activation sets the two terminal associations in `~/.config/mimeapps.list` without changing other defaults. Rolling back does not undo those associations.
+On `pop-os`, Super+T opens Rex (Wine). Install `~/.local/bin/rex-wine` and `~/.local/share/applications/rex-wine.desktop` separately. Home Manager sets both terminal associations in `~/.config/mimeapps.list` on each activation. Rolling back does not undo those associations.
 
 ### Desktop keyboard
 
@@ -56,7 +56,7 @@ On `pop-os`, the COSMIC session starts xremap for the Keychron K3 Max in Mac mod
 
 See [the setup guide](machine-setup/README.md) for Keychron access and the separate encrypted boot repair and recovery procedure. The keyboard rule allows processes running as `luke` to read raw keystrokes, including passwords. Home Manager cannot revoke that permission or restore boot images.
 
-Right Command keeps the original Super shortcuts, including Super+T. Left Command uses [the application shortcuts](desktop/xremap.yml). For example, Command+C copies in Monstar and Helium, while Ctrl+C still interrupts a terminal command. Unassigned left Command combinations do nothing. Ctrl+Left/Right switches workspaces in every application. Use left Option+Left/Right to move by word in supported text fields. Ctrl+Space still switches input methods.
+Right Command keeps the original Super shortcuts, including Super+T. Left Command uses [the application shortcuts](desktop/xremap.yml). For example, Command+C copies in Helium. Unassigned left Command combinations do nothing. Ctrl+Left/Right switches workspaces in every application. Use left Option+Left/Right to move by word in supported text fields. Ctrl+Space still switches input methods.
 
 In graphical Emacs, enable `my-mac-keys-mode` for left Command editing shortcuts. xremap sends Super instead of Ctrl so Emacs keeps its own Ctrl bindings. For Command+A, Command+X and Command+arrows, xremap adds Ctrl+Alt to avoid COSMIC shortcuts.
 

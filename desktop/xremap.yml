@@ -72,21 +72,6 @@ keymap:
       Shift-Down: Super-Ctrl-Alt-Shift-Down
 
   - mode: command
-    application:
-      only: dev.rockorager.monstar
-    exact_match: true
-    remap:
-      C: Ctrl-Shift-C
-      V: Ctrl-Shift-V
-      N: Ctrl-Shift-N
-      Up: Shift-Home
-      Down: Shift-End
-      Equal: Ctrl-Equal
-      Shift-Equal: Ctrl-Equal
-      Minus: Ctrl-Minus
-      '0': Ctrl-0
-
-  - mode: command
     application: { only: [helium, Helium, md.obsidian.Obsidian] }
     exact_match: true
     remap:

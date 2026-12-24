@@ -5,40 +5,11 @@ let
   bypass = "localhost,127.0.0.1,::1,.ts.net";
 in
 {
-  systemd.user.services.xremap = {
-    Unit = {
-      Description = "Keychron K3 Max shortcuts for COSMIC";
-      PartOf = [ "graphical-session.target" ];
-      ConditionEnvironment = "XDG_CURRENT_DESKTOP=COSMIC";
-    };
-    Service = {
-      ExecStart = "${pkgs.xremap}/bin/xremap --desktop cosmic --watch=device --device 'Keychron K3 Max Keyboard' --no-window-logging --allow-launch false ${./xremap.yml}";
-      # xremap prints a mode change on every Command press and release.
-      StandardOutput = "null";
-      StandardError = "journal";
-      Restart = "on-failure";
-      RestartSec = 5;
-    };
-    Install.WantedBy = [ "graphical-session.target" ];
-  };
-
-  # COSMIC requires workspace_mode even when using its default.
-  xdg.configFile."cosmic/com.system76.CosmicComp/v1/workspaces".text = ''
-    (workspace_mode: OutputBound, workspace_wraparound: false)
-  '';
-
-  xdg.configFile."cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions".text = ''
-    { Terminal: "${config.home.homeDirectory}/.local/bin/rex-wine" }
-  '';
-
-  # Keep mimeapps.list writable for other defaults set through COSMIC Settings.
+  # Set the default terminal without replacing MIME defaults managed elsewhere.
   home.activation.defaultTerminal = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     run ${pkgs.xdg-utils}/bin/xdg-mime default rex-wine.desktop \
       x-scheme-handler/terminal application/x-terminal-emulator
   '';
-
-  # Keep workstation jobs running while COSMIC turns off the display.
-  xdg.configFile."cosmic/com.system76.CosmicIdle/v1/suspend_on_ac_time".text = "None";
 
   # Pop!_OS loads user rules before its Latin defaults and JP-first CJK list.
   xdg.configFile."fontconfig/conf.d/50-cjk.conf".text = let

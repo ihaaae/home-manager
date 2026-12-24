@@ -52,23 +52,25 @@ On `pop-os`, Super+T opens Rex (Wine). Install `~/.local/bin/rex-wine` and `~/.l
 
 ### Desktop keyboard
 
-On `pop-os`, the COSMIC and Niri sessions start xremap for the Keychron K3 Max in Mac mode. COSMIC uses `xremap.service` and [its keymap](desktop/xremap.yml); Niri uses `xremap-niri.service` and [its keymap](desktop/xremap-niri.yml). xremap needs permission to read that keyboard's event device and write to `/dev/uinput`. Home Manager does not grant device access. Without keyboard access the service can be running but waiting for a device.
+On `pop-os`, the Niri session starts `xremap-niri.service` for the Keychron K3 Max in Mac mode using [its keymap](desktop/xremap-niri.yml). xremap needs permission to read that keyboard's event device and write to `/dev/uinput`. Home Manager does not grant device access. Without keyboard access the service can be running but waiting for a device.
 
 See [the setup guide](machine-setup/README.md) for Keychron access and the separate encrypted boot repair and recovery procedure. The keyboard rule allows processes running as `luke` to read raw keystrokes, including passwords. Home Manager cannot revoke that permission or restore boot images.
 
-Right Command keeps the original Super shortcuts, including Super+T. Left Command uses the application shortcuts. For example, Command+C copies in Helium. Unassigned left Command combinations do nothing. Use left Option+Left/Right to move by word in supported text fields. Ctrl+Space still switches input methods. In COSMIC, Ctrl+Left/Right switches workspaces. In Niri, Ctrl+Left/Right and Ctrl+Up/Down send Super+Left/Right and Super+Up/Down, matching Super+arrows; switch Niri workspaces with Super+Page Up/Down or Super+U/I.
+Right Command keeps the original Super shortcuts, including Super+T. Left Command uses the application shortcuts. For example, Command+C copies in Helium. Unassigned left Command combinations do nothing. Use left Option+Left/Right to move by word in supported text fields. Ctrl+Space still switches input methods. Ctrl+Left/Right and Ctrl+Up/Down send Super+Left/Right and Super+Up/Down, matching Super+arrows; switch Niri workspaces with Super+Page Up/Down or Super+U/I.
 
 In Niri, left Command+Space opens the Noctalia launcher, left Command+Tab switches windows through Noctalia, left Command+Ctrl+Q locks the screen, and left Command+Ctrl+F toggles fullscreen. Niri leaves Super+C and Super+V to Emacs, so Niri's center-column and toggle-window-floating bindings move to Super+Shift+C and Super+Ctrl+V. Super+Tab opens Noctalia instead of Niri's built-in recent-windows switcher.
 
-In graphical Emacs, enable `my-mac-keys-mode` for left Command editing shortcuts. xremap sends Super instead of Ctrl so Emacs keeps its own Ctrl bindings. For Command+A, Command+X and Command+arrows, xremap adds Ctrl+Alt to avoid Niri and COSMIC shortcuts.
+In graphical Emacs, enable `my-mac-keys-mode` for left Command editing shortcuts. xremap sends Super instead of Ctrl so Emacs keeps its own Ctrl bindings. For Command+A, Command+X and Command+arrows, xremap adds Ctrl+Alt to avoid Niri shortcuts.
 
-Run `systemctl --user stop xremap.service` (COSMIC) or `systemctl --user stop xremap-niri.service` (Niri) to restore native input for the session and `systemctl --user start` with the same unit to resume. If the keyboard disconnects with Command down, tap left Command after reconnecting to release the shortcut mode.
+Run `systemctl --user stop xremap-niri.service` to restore native input for the session and `systemctl --user start xremap-niri.service` to resume. If the keyboard disconnects with Command down, tap left Command after reconnecting to release the shortcut mode.
 
 ### Niri and Noctalia
 
-On `pop-os`, the optional [Niri](https://github.com/niri-wm/niri) and [Noctalia](https://github.com/noctalia-dev/noctalia) desktop is installed alongside COSMIC from the [Dux Labs PPA](https://launchpad.net/~duxlabs/+archive/ubuntu/dux-repo) and [Noctalia's APT repository](https://docs.noctalia.dev/noctalia/getting-started/installation/). Run `bash ~/.config/home-manager/machine-setup/install-niri-noctalia.sh apply` with approval; the script adds both sources and installs only missing packages without upgrading or removing existing ones. COSMIC stays installed. COSMIC Greeter lists both sessions and remembers the last choice.
+On `pop-os`, [Niri](https://github.com/niri-wm/niri) and [Noctalia](https://github.com/noctalia-dev/noctalia) provide the desktop. Run `bash ~/.config/home-manager/machine-setup/install-niri-noctalia.sh apply` with approval; the script adds the [Dux Labs PPA](https://launchpad.net/~duxlabs/+archive/ubuntu/dux-repo) and [Noctalia's APT repository](https://docs.noctalia.dev/noctalia/getting-started/installation/) and installs only missing packages without upgrading or removing existing ones. It installs `niri`, `noctalia`, `luciole` (Noctalia's file manager), `xdg-desktop-portal-gnome` for screen sharing (which pulls Nautilus) and `ddcutil` for external monitor brightness. The `cosmic-greeter` package remains installed as a fallback, but Home Manager configures only Niri.
 
-Home Manager writes `~/.config/niri/config.kdl`, starts Noctalia with each Niri session and sets `HDMI-A-2` to 200% scaling (3840×2160 at scale 2). Noctalia manages its own TOML configuration and state; Home Manager does not restore them. Fonts, the proxy, Fcitx 5, the default browser and the Mac keyboard shortcuts apply to both sessions. Screen sharing needs `xdg-desktop-portal-gnome`, which the installer skips as a recommended package.
+Install Noctalia Greeter separately with `bash ~/.config/home-manager/machine-setup/install-noctalia-greeter.sh apply` after the package sources exist. It creates the `_greetd` system account and `/var/lib/greetd`, installs `noctalia-greeter` from the Noctalia backports suite, sets the default session to Niri and replaces `cosmic-greeter` with `greetd.service` as the display manager. It also pins the greeter compositor to the DRM card that has a connected output through `WLR_DRM_DEVICES`, so the login screen uses the display GPU instead of trying to present on the NVIDIA card. Reboot to switch the login screen; the current session stays on COSMIC Greeter until then.
+
+Home Manager writes `~/.config/niri/config.kdl` and `~/.config/xdg-desktop-portal/niri-portals.conf` (choosing Luciole for file dialogs), starts Noctalia with each Niri session, sets `HDMI-A-2` to 200% scaling (3840×2160 at scale 2) and sets `QT_QPA_PLATFORMTHEME=qt6ct` for Qt applications. Home Manager also makes Luciole the default folder handler once its desktop entry is installed. Noctalia manages its own TOML configuration and state; Home Manager does not restore its polkit agent, theme templates, idle behavior or wallpapers. Fonts, the proxy, Fcitx 5, the default browser and the Mac keyboard shortcuts apply to the Niri session.
 
 ### Desktop browser
 
@@ -76,7 +78,7 @@ On `pop-os`, APT installs and updates [Helium](https://helium.computer/download)
 
 ### Workstation sleep
 
-On `pop-os`, COSMIC keeps the workstation running when idle on AC power so background jobs continue. The display still turns off after 15 minutes by default. Screen locking and manual suspend remain available.
+On `pop-os`, Noctalia turns the display off after 15 minutes of idle time and wakes it on input. Automatic locking and suspend stay disabled, so background jobs continue; screen locking and manual suspend remain available.
 
 ### Personal proxy
 

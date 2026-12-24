@@ -30,14 +30,21 @@ for file in "$noctalia_key" "$noctalia_list" "$dux_key" "$dux_list"; do
   fi
 done
 
-printf 'deb [signed-by=%s] %s/ resolute/\n' "$noctalia_key" "$noctalia_url" > "$tmp/noctalia-resolute.list"
+printf 'deb [signed-by=%s] %s/ resolute/\n' "$noctalia_key" "$noctalia_url" > "$tmp/noctalia-legacy.list"
+printf 'deb [signed-by=%s] %s/ resolute/\ndeb [signed-by=%s] %s/ resolute-backports/\n' \
+  "$noctalia_key" "$noctalia_url" "$noctalia_key" "$noctalia_url" > "$tmp/noctalia-resolute.list"
 printf 'deb [signed-by=%s] %s resolute main\n' "$dux_key" "$dux_url" > "$tmp/duxlabs-dux-repo.list"
 
+noctalia_list_update=false
 check_source() {
-  local list=$1 url=$2 expected=$3 file
+  local list=$1 url=$2 expected=$3 legacy=${4:-} file
   if [[ -e $list ]] && ! cmp -s "$expected" "$list"; then
-    echo "Review the existing $list before continuing." >&2
-    exit 1
+    if [[ -n $legacy ]] && cmp -s "$legacy" "$list"; then
+      noctalia_list_update=true
+    else
+      echo "Review the existing $list before continuing." >&2
+      exit 1
+    fi
   fi
   for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.{list,sources}; do
     [[ -f $file && $file != "$list" ]] || continue
@@ -47,7 +54,7 @@ check_source() {
     fi
   done
 }
-check_source "$noctalia_list" "$noctalia_url" "$tmp/noctalia-resolute.list"
+check_source "$noctalia_list" "$noctalia_url" "$tmp/noctalia-resolute.list" "$tmp/noctalia-legacy.list"
 check_source "$dux_list" "$dux_url" "$tmp/duxlabs-dux-repo.list"
 
 if [[ -e $noctalia_key ]]; then
@@ -81,10 +88,13 @@ fi
 
 curl -qfsSL --proto '=https' --retry 2 "$noctalia_url/resolute/InRelease" -o "$tmp/noctalia-InRelease"
 gpgv --keyring "$tmp/noctalia.gpg" "$tmp/noctalia-InRelease"
+curl -qfsSL --proto '=https' --retry 2 "$noctalia_url/resolute-backports/InRelease" -o "$tmp/noctalia-backports-InRelease"
+gpgv --keyring "$tmp/noctalia.gpg" "$tmp/noctalia-backports-InRelease"
 curl -qfsSL --proto '=https' --retry 2 "$dux_url/dists/resolute/InRelease" -o "$tmp/dux-InRelease"
 gpgv --keyring "$tmp/dux.gpg" "$tmp/dux-InRelease"
 
 curl -qfsSL --proto '=https' --retry 2 "$noctalia_url/resolute/Packages" -o "$tmp/noctalia-Packages"
+curl -qfsSL --proto '=https' --retry 2 "$noctalia_url/resolute-backports/Packages" -o "$tmp/noctalia-backports-Packages"
 curl -qfsSL --proto '=https' --retry 2 "$dux_url/dists/resolute/main/binary-amd64/Packages.gz" -o "$tmp/dux-Packages.gz"
 gzip -dc "$tmp/dux-Packages.gz" > "$tmp/dux-Packages"
 package_version() {
@@ -97,32 +107,42 @@ package_version() {
 }
 niri_version=$(package_version "$tmp/dux-Packages" niri)
 noctalia_version=$(package_version "$tmp/noctalia-Packages" noctalia)
-if [[ -z $niri_version || -z $noctalia_version ]]; then
-  echo 'The repositories do not provide niri and noctalia for resolute.' >&2
+luciole_version=$(package_version "$tmp/noctalia-Packages" luciole)
+noctalia_greeter_version=$(package_version "$tmp/noctalia-backports-Packages" noctalia-greeter)
+if [[ -z $niri_version || -z $noctalia_version || -z $luciole_version || -z $noctalia_greeter_version ]]; then
+  echo 'The repositories do not provide the expected niri, noctalia, luciole and noctalia-greeter packages.' >&2
   exit 1
 fi
 
 echo "niri $niri_version from $dux_url"
 echo "noctalia $noctalia_version from $noctalia_url"
+echo "luciole $luciole_version from $noctalia_url"
+echo "noctalia-greeter $noctalia_greeter_version from $noctalia_url resolute-backports"
 cat "$tmp/duxlabs-dux-repo.list" "$tmp/noctalia-resolute.list"
 if [[ $mode == check ]]; then
-  echo 'Checked only. Apply adds both APT sources and installs niri and noctalia.'
+  echo 'Checked only. Apply adds both APT sources and installs niri, noctalia, luciole, xdg-desktop-portal-gnome and ddcutil.'
   exit 0
 fi
 
 if [[ ! -e $noctalia_key ]]; then sudo install -m 0644 "$tmp/noctalia.gpg" "$noctalia_key"; fi
 if [[ ! -e $dux_key ]]; then sudo install -m 0644 "$tmp/dux.gpg" "$dux_key"; fi
-if [[ ! -e $noctalia_list ]]; then sudo install -m 0644 "$tmp/noctalia-resolute.list" "$noctalia_list"; fi
+if [[ ! -e $noctalia_list || $noctalia_list_update == true ]]; then
+  sudo install -m 0644 "$tmp/noctalia-resolute.list" "$noctalia_list"
+fi
 if [[ ! -e $dux_list ]]; then sudo install -m 0644 "$tmp/duxlabs-dux-repo.list" "$dux_list"; fi
 sudo apt-get -o Dir::Etc::sourcelist="$noctalia_list" -o Dir::Etc::sourceparts=- \
   -o APT::Get::List-Cleanup=false --error-on=any update
 sudo apt-get -o Dir::Etc::sourcelist="$dux_list" -o Dir::Etc::sourceparts=- \
   -o APT::Get::List-Cleanup=false --error-on=any update
-apt-cache policy niri noctalia | sed -n '1,14p'
-sudo apt-get install --no-upgrade --no-remove --no-install-recommends niri noctalia
+apt-cache policy niri noctalia luciole xdg-desktop-portal-gnome ddcutil | sed -n '1,40p'
+sudo apt-get install --no-upgrade --no-remove --no-install-recommends \
+  niri noctalia luciole xdg-desktop-portal-gnome ddcutil
 
 /usr/bin/niri --version
 /usr/bin/noctalia --version
+/usr/bin/luciole --version
+dpkg-query -W -f='Installed: ${Package} ${Version}\n' xdg-desktop-portal-gnome ddcutil luciole
+xdg-mime default dev.noctalia.luciole.desktop inode/directory
 if [[ ! -f /usr/share/wayland-sessions/niri.desktop || ! -f /usr/share/wayland-sessions/cosmic.desktop ]]; then
   echo 'Expected both Niri and COSMIC session files after installation.' >&2
   exit 1

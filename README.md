@@ -17,9 +17,9 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 
 ## Repository structure
 
-All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim and Emacs and sets up the Emacs configuration on first use.
+All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim and Emacs and sets up the Emacs configuration on first use. The flake also exports `homeModules.shared` so a NixOS host can import the same modules through the Home Manager NixOS module.
 
-`flake.nix` selects the shared configuration for a800, h100 and 3090. On pop-os it adds the desktop and Inkling modules, selects Wayland Emacs and uses Ubuntu’s direnv. Each host can select Ubuntu’s direnv independently of its desktop configuration.
+`flake.nix` selects the shared configuration for a800, h100 and 3090 and adds [ubuntu.nix](ubuntu.nix) for the standalone Ubuntu setup. On pop-os it adds the desktop and Inkling modules, selects Wayland Emacs and uses Ubuntu’s direnv. Each host can select Ubuntu’s direnv independently of its desktop configuration.
 
 | Directory | Purpose |
 | --- | --- |
@@ -29,6 +29,10 @@ All machines use `home.nix` for account settings, shared environment variables, 
 | [proxy/](proxy/) | Runs sing-box and schedules `update.py` every six hours. The updater creates the initial configuration and then refreshes servers and routing rules while keeping local settings. |
 | [desktop/](desktop/) | Configures desktop applications, keyboard shortcuts, input methods and desktop proxy settings. Only pop-os loads `inkling.nix` and `niri.nix`. |
 | [machine-setup/](machine-setup/README.md) | Contains first-time setup and system maintenance scripts. Home Manager does not run them. |
+
+### NixOS hosts
+
+A NixOS host imports `homeModules.shared` under `home-manager.users.luke` with `useGlobalPkgs` and `useUserPackages` enabled, and passes `wayland = true` through `home-manager.extraSpecialArgs` on a Wayland desktop. The host configuration also enables `programs.nix-ld.enable` so mise can run precompiled Node.js and Python builds; the shared module writes `all_compile = false` to `~/.config/mise/config.toml`. First activation clones the Emacs configuration and installs the mise tools, so the Home Manager service is ordered after `network-online.target`. System packages, desktop services and hardware configuration stay in the NixOS host configuration; Ubuntu hosts keep their system packages and `/usr/bin` paths.
 
 ### Local inference on pop-os
 
@@ -116,7 +120,7 @@ Before the first switch to APT, follow the system package instructions in [the s
 
 Prefer APT (including official repositories and PPAs), then Nix, then mise. Ubuntu's `pi` and `rex` packages are unrelated. The vendor's REX Debian package also adds a system account, PAM and SSH configuration. We use only its Nix package to keep the personal server under user control.
 
-For faster shell startup and prompt checks, use the optimized upstream mise binary. Install it once as described in `machine-setup`, then run `mise self-update --no-plugins` to update mise alone. Home Manager does not replace it or update it automatically.
+For faster shell startup and prompt checks, Ubuntu hosts use the optimized upstream mise binary. Install it once as described in `machine-setup`, then run `mise self-update --no-plugins` to update mise alone. Home Manager does not replace it or update it automatically. On NixOS, Home Manager installs Nixpkgs mise and enables precompiled tool builds with nix-ld.
 
 For the first switch from manually installed Pi and REX, inspect `~/.local/bin/pi` and `~/.local/bin/rex`. After building, back up only those unmanaged entries in place with a `.before-nix` suffix. Keep the old Pi directory. Use an independent connection if REX is running. To update both tools later, run `NIX_CONFIG="$(cat nix.conf)" nix flake update pi rex` and review `flake.lock` before switching. Do not run `pi update` to replace the Nix executable.
 

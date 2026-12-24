@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, isNixOS ? false, ... }:
 let
   config = "%h/.config/sing-box/config.json";
   subscription = "%h/.config/sing-box/subscription";
@@ -17,7 +17,7 @@ in {
     };
     Service = common // {
       ExecStart = "${pkgs.sing-box}/bin/sing-box run -c ${config}";
-      ExecReload = "/bin/kill -HUP $MAINPID";
+      ExecReload = "${pkgs.coreutils}/bin/kill -HUP $MAINPID";
       Restart = "on-failure";
       RestartSec = 10;
       StandardOutput = "null";
@@ -34,7 +34,8 @@ in {
     };
     Service = common // {
       Type = "oneshot";
-      Environment = "PATH=${pkgs.lib.makeBinPath [ pkgs.curl pkgs.sing-box ]}";
+      Environment = "PATH=${pkgs.lib.makeBinPath [ pkgs.curl pkgs.sing-box ]}"
+        + lib.optionalString isNixOS " SYSTEMCTL=${pkgs.systemd}/bin/systemctl";
       ExecStart = "${pkgs.python3}/bin/python3 ${./update.py} --apply";
     };
   };

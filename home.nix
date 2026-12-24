@@ -1,12 +1,16 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, isNixOS ? false, ... }:
 let
   inherit (config.xdg) cacheHome configHome dataHome stateHome;
-  commandPath = builtins.concatStringsSep ":" [
-    "${stateHome}/nix/profile/bin"
-    "${dataHome}/mise/shims"
-    "${config.home.homeDirectory}/.local/bin"
-    "/usr/local/sbin" "/usr/local/bin" "/usr/sbin" "/usr/bin" "/sbin" "/bin"
-  ];
+  commandPath = builtins.concatStringsSep ":" (
+    [
+      "${stateHome}/nix/profile/bin"
+      "${dataHome}/mise/shims"
+      "${config.home.homeDirectory}/.local/bin"
+    ]
+    ++ lib.optionals (!isNixOS) [
+      "/usr/local/sbin" "/usr/local/bin" "/usr/sbin" "/usr/bin" "/sbin" "/bin"
+    ]
+  );
   paths = {
     LESSHISTFILE = "${stateHome}/lesshst";
     CUDA_CACHE_PATH = "${cacheHome}/nvidia/ComputeCache";
@@ -15,6 +19,7 @@ let
     TEXMFVAR = "${cacheHome}/texlive/2025/texmf-var";
     WGETRC = "${configHome}/wget/wgetrc";
   };
+  gh = if isNixOS then "${pkgs.gh}/bin/gh" else "/usr/bin/gh";
 in {
   imports = [
     (import ./agents commandPath)
@@ -23,18 +28,11 @@ in {
     ./proxy
   ];
 
-  home.username = "luke";
-  home.homeDirectory = "/home/luke";
-  home.stateVersion = "26.11";
-  programs.home-manager.enable = true;
+  home.username = lib.mkDefault "luke";
+  home.homeDirectory = lib.mkDefault "/home/luke";
+  home.stateVersion = lib.mkDefault "26.11";
 
-  nix.assumeXdg = true;
-  xdg.configFile."nix/nix.conf".source = ./nix.conf;
-
-  home.packages = [ pkgs.ruff ];
-  home.activation.checkSystemTools = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
-    /bin/bash ${./activation/check-tools.sh}
-  '';
+  home.packages = [ pkgs.ruff ] ++ lib.optional isNixOS pkgs.gh;
   home.sessionVariables = paths;
   systemd.user.sessionVariables = paths;
 
@@ -43,10 +41,10 @@ in {
   xdg.configFile."git/config".text = ''
     [credential "https://github.com"]
       helper =
-      helper = !/usr/bin/gh auth git-credential
+      helper = !${gh} auth git-credential
     [credential "https://gist.github.com"]
       helper =
-      helper = !/usr/bin/gh auth git-credential
+      helper = !${gh} auth git-credential
     [include]
       path = ${configHome}/git/local.conf
   '';

@@ -1,4 +1,4 @@
-{ lib, pkgs, wayland, ... }:
+{ lib, pkgs, wayland ? false, ... }:
 let
   emacs = if wayland then pkgs.emacs-pgtk else pkgs.emacs;
   editor = { EDITOR = "emacs"; VISUAL = "emacs"; };

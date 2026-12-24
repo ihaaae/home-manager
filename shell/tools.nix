@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, isNixOS ? false, ... }:
 let
   tools = {
     python = "3.15.3";
@@ -7,12 +7,19 @@ let
     pnpm = "12.29.0";
   };
   versions = lib.mapAttrsToList (name: version: "${name}@${version}") tools;
+  misePath = if isNixOS then "${pkgs.mise}/bin/mise" else "$HOME/.local/bin/mise";
+  miseConfig = { inherit tools; } // lib.optionalAttrs isNixOS { settings.all_compile = false; };
 in {
-  xdg.configFile."mise/config.toml".source = (pkgs.formats.toml {}).generate "config.toml" { inherit tools; };
+  home.packages = lib.optional isNixOS pkgs.mise;
+  xdg.configFile."mise/config.toml".source = (pkgs.formats.toml {}).generate "config.toml" miseConfig;
   home.activation.installTools = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
     (
+      ${lib.optionalString isNixOS ''
+        export PATH="${lib.makeBinPath [ pkgs.curl pkgs.wget pkgs.gnutar pkgs.xz pkgs.zstd pkgs.gzip pkgs.bzip2 ]}:$PATH"
+        export MISE_ALL_COMPILE=false
+      ''}
       cd "$HOME"
-      mise="$HOME/.local/bin/mise"
+      mise="${misePath}"
       # Even an exact `mise install` can contact upstream for installed tools.
       missing=()
       for tool in ${lib.escapeShellArgs versions}; do

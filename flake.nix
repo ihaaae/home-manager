@@ -19,8 +19,8 @@
     let
       makeHome = { wayland ? false, systemDirenv ? false, extraModules ? [] }: home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        extraSpecialArgs = { inherit pi rex wayland systemDirenv; };
-        modules = [ ./home.nix ] ++ extraModules;
+        extraSpecialArgs = { inherit pi rex wayland systemDirenv; isNixOS = false; };
+        modules = [ ./home.nix ./ubuntu.nix ] ++ extraModules;
       };
       home = makeHome {};
     in {
@@ -33,6 +33,11 @@
           systemDirenv = true;
           extraModules = [ ./desktop ./desktop/inkling.nix ./desktop/niri.nix ];
         };
+      };
+      # Shared user environment for NixOS hosts using the Home Manager NixOS module.
+      homeModules.shared = { ... }: {
+        imports = [ ./home.nix ];
+        _module.args = { inherit pi rex; isNixOS = true; systemDirenv = false; };
       };
     };
 }

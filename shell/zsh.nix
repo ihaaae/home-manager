@@ -1,9 +1,10 @@
-shell:
-{ config, lib, ... }:
+{ shell, isNixOS ? false }:
+{ config, lib, pkgs, ... }:
 {
   programs.zsh = {
     enable = true;
-    package = null; # Use Ubuntu's Zsh even if the Nix profile is unavailable.
+    # Ubuntu hosts use their system Zsh; NixOS installs Zsh with the user profile.
+    package = if isNixOS then pkgs.zsh else null;
     dotDir = "${config.xdg.configHome}/zsh";
     envExtra = ''
       source ${shell}

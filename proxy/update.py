@@ -8,7 +8,7 @@ from pathlib import Path
 
 CONFIG = Path.home() / '.config/sing-box/config.json'
 STATE = Path(os.environ['STATE_DIRECTORY'])
-SYSTEMCTL = '/usr/bin/systemctl'
+SYSTEMCTL = os.environ.get('SYSTEMCTL', '/usr/bin/systemctl')
 PROXY = 'http://127.0.0.1:2081'
 # sing-box caches selector choices by tag. Keep existing local names on upgrades.
 LEGACY_TAGS = {

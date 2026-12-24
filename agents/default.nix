@@ -6,7 +6,8 @@ let
   rexPackage = rex.packages.${system}.default;
   runner = pkgs.writeShellScript "amp-runner" ''
     set -eu
-    source ${../activation/host.sh}
+    host=$(hostname -s)
+    host=''${host,,}
     exec "$HOME/.local/bin/amp" --no-tui --runner-id "$host" \
       --remote-control-terminal --remote-control-portals --amp-env
   '';

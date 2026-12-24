@@ -1,9 +1,8 @@
 # Remote SSH commands also need the profile and the local proxy.
 if [ "${LC_CTYPE:-}" = UTF-8 ]; then unset LC_CTYPE; fi
+@earlyInteractiveInit@
 _hm_rest=$PATH:
-if [ -z "${NIX_PROFILES:-}" ]; then
-  . "$HOME/.local/state/nix/profile/etc/profile.d/nix.sh"
-fi
+@nixProfileInit@
 # Keep an active virtualenv first and append other inherited directories once.
 _hm_path='@commandPath@'
 if [ -n "${VIRTUAL_ENV:-}" ] && [ "${_hm_rest%%:*}" = "$VIRTUAL_ENV/bin" ]; then
@@ -20,7 +19,7 @@ while [ -n "$_hm_rest" ]; do
 done
 export PATH="$_hm_path"
 unset _hm_dir _hm_rest _hm_path
-. "$HOME/.local/state/nix/profile/etc/profile.d/hm-session-vars.sh"
+. "@hmSessionVars@"
 
 if systemctl --user is-active --quiet sing-box.service 2>/dev/null &&
    ss -Hlntp 'sport = :2081' 2>/dev/null | grep -q '127\.0\.0\.1:2081 .*"sing-box"'; then
@@ -42,7 +41,7 @@ else
 fi
 
 if [ -n "${BASH_VERSION:-}" ] && [ "${-#*i}" != "$-" ]; then
-  . /etc/skel/.bashrc
+@bashInit@
   HISTFILE="$HOME/.local/state/bash/history"
   eval "$(mise activate bash)"
   eval "$(direnv hook bash)"

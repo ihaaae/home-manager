@@ -97,6 +97,30 @@ in
   # Let Ubuntu's Qt applications discover their own input plugins.
   home.sessionSearchVariables.QT_PLUGIN_PATH = lib.mkForce [ ];
 
+  # Clone the standalone Rime configuration once. Fetch before linkGeneration
+  # removes old managed files; a failed clone must leave existing config intact.
+  home.activation.cloneRime = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
+    rimeDir="$HOME/.local/share/fcitx5/rime"
+    rimeClone=
+    if [[ ! -v DRY_RUN && ! -L "$rimeDir" && ! -e "$rimeDir/.git" ]] &&
+       [[ ! -e "$rimeDir/flypy.schema.yaml" ||
+          ( -v oldGenPath && -L "$oldGenPath/home-files/.local/share/fcitx5/rime/flypy.schema.yaml" ) ]]; then
+      rimeClone=$(mktemp -d "$HOME/.rime-clone.XXXXXXXX")
+      if ! /usr/bin/gh repo clone ihaaae/rime "$rimeClone"; then
+        rm -rf "$rimeClone"
+        exit 1
+      fi
+    fi
+  '';
+  home.activation.installRime = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if [[ -n "$rimeClone" ]]; then
+      # Preserve runtime indexes, personal dictionaries and other local files.
+      run mkdir -p -m 700 "$rimeDir"
+      run cp -R --update=none "$rimeClone/." "$rimeDir/"
+      run rm -rf "$rimeClone"
+    fi
+  '';
+
   # Desktop launchers can start applications without sourcing the login shell.
   systemd.user.sessionVariables = config.i18n.inputMethod.fcitx5.sessionVariables // {
     http_proxy = proxyUrl;
@@ -118,46 +142,4 @@ in
     "system/proxy/https" = proxy;
     "system/proxy/socks" = proxy;
   };
-
-  xdg.dataFile = lib.genAttrs [
-    "default.custom.yaml" "flypy.schema.yaml" "flypydz.dict.yaml" "flypydz.schema.yaml"
-    "flypy_sys.txt" "flypy_top.txt" "flypy_full全码字.txt"
-    "rime.lua" "lua/calculator_translator.lua" "lua/OJC/add_word.lua" "lua/OJC/add_word_filter.lua"
-  ] (file: {
-    target = "fcitx5/rime/${file}";
-    source = ./flypy + "/${file}";
-  });
-
-  # Compare project versions, since Rime rewrites the local prism index.
-  home.extraBuilderCommands = ''
-    ln -s ${./flypy} "$out/flypy"
-  '';
-
-  home.activation.installFlypy = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
-    rime=${config.xdg.dataHome}/fcitx5/rime
-    previous="''${oldGenPath:-$newGenPath}/flypy"
-    current="$newGenPath/flypy"
-    run mkdir -p -m 700 "$rime" "$rime/build"
-
-    # Lua writes directly to this file. Never put its local edits in the store.
-    words="$rime/flypy_user.txt"
-    if [[ ! -e $words && ! -L $words ]]; then
-      run install -m 600 "$current/flypy_user.txt" "$words"
-    elif [[ -f $previous/flypy_user.txt ]] && ! cmp -s "$previous/flypy_user.txt" "$current/flypy_user.txt"; then
-      merged=$(mktemp "$rime/.flypy_user.XXXXXX")
-      if ! ${pkgs.git}/bin/git merge-file -p "$words" "$previous/flypy_user.txt" "$current/flypy_user.txt" > "$merged"; then
-        rm -f "$merged"
-        echo "Cannot merge Flypy changes. Back up $words, copy $current/flypy_user.txt there, retry activation, then restore your local entries." >&2
-        exit 1
-      fi
-      run mv -T "$merged" "$words"
-      rm -f "$merged"
-    fi
-
-    for file in build/flypy.{prism,reverse,table}.bin; do
-      if [[ ! -e $rime/$file ]] || ! cmp -s "$previous/$file" "$current/$file"; then
-        run install -m 600 "$current/$file" "$rime/$file"
-      fi
-    done
-  '';
 }

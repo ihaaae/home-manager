@@ -38,8 +38,11 @@ if [[ $status == 0 ]]; then
   # A fresh login picks up the proxy even on the first installation.
   /bin/bash -l "$here/../agents/install.sh" || status=1
   if [[ $status == 0 && $host == pop-os ]]; then
-    # xdg-settings set moves MimeType into the last desktop action on COSMIC.
+    # Set Helium as the default browser without rewriting the whole mimeapps.list.
     xdg-mime default helium.desktop text/html x-scheme-handler/http x-scheme-handler/https || status=1
+    if [[ -f /usr/share/applications/dev.noctalia.luciole.desktop ]]; then
+      xdg-mime default dev.noctalia.luciole.desktop inode/directory || status=1
+    fi
   fi
 fi
 echo "Activation and service checks finished with status $status"

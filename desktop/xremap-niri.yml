@@ -47,6 +47,9 @@ keymap:
       Space: Super-Space
       Ctrl-Q: Super-Alt-L
       Ctrl-F: Super-Shift-F
+      # Left Command+Shift+2 reaches Niri's screenshot bind; right Command
+      # triggers the same bind directly.
+      Shift-2: Super-Shift-2
   - mode: switching
     exact_match: true
     remap:
@@ -164,7 +167,7 @@ keymap:
   - mode: command
     application: &gui
       only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop, md.obsidian.Obsidian, org.gnome.Evince,
-             com.system76.CosmicEdit, com.system76.CosmicFiles, com.system76.CosmicFilesDialog,
+             org.gnome.Nautilus, dev.noctalia.luciole,
              libreoffice-writer, libreoffice-calc, libreoffice-impress, org.gnome.TextEditor]
     exact_match: true
     remap:
@@ -209,7 +212,7 @@ keymap:
   - mode: command
     application:
       only: [Helium, helium, chromium, Chromium, google-chrome, firefox, amp-desktop, md.obsidian.Obsidian,
-             com.system76.CosmicEdit, org.gnome.TextEditor, libreoffice-writer]
+             org.gnome.TextEditor, libreoffice-writer]
     exact_match: true
     remap:
       Backspace: [Shift-Home, Backspace, { set_mode: deleting }]
@@ -233,7 +236,7 @@ keymap:
       Alt_L-Backspace: Ctrl-Backspace
       Alt_L-Delete: Ctrl-Delete
   - mode: default
-    application: { only: [com.system76.CosmicEdit, org.gnome.TextEditor, libreoffice-writer, md.obsidian.Obsidian] }
+    application: { only: [org.gnome.TextEditor, libreoffice-writer, md.obsidian.Obsidian] }
     exact_match: true
     remap:
       Alt_L-Up: Ctrl-Up

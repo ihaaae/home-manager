@@ -17,7 +17,7 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 
 ## Repository structure
 
-All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim and sets Zed as the default editor. The flake also exports `homeModules.shared` so a NixOS host can import the same modules through the Home Manager NixOS module.
+All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim, sets Zed as the default editor with Ioskeley Mono, and provides the font for Zed and Rex. The flake also exports `homeModules.shared` so a NixOS host can import the same modules through the Home Manager NixOS module.
 
 `flake.nix` selects the shared configuration for a800, h100 and 3090 and adds [ubuntu.nix](ubuntu.nix) for the standalone Ubuntu setup. On pop-os it adds the desktop and Inkling modules and uses Ubuntu’s direnv. Each host can select Ubuntu’s direnv independently of its desktop configuration.
 
@@ -44,7 +44,7 @@ After reinstalling the OS, mount the data disk at `/mnt/data` and restore the St
 
 ### Default editor
 
-On Ubuntu hosts, Home Manager installs Zed through `programs.zed-editor` and sets `EDITOR` and `VISUAL` to `zeditor --wait`. NixOS hosts install Zed in the system configuration and the shared module sets the same environment variables. Zed manages its own settings and state; Home Manager does not restore them.
+On Ubuntu hosts, Home Manager installs Zed through `programs.zed-editor`, sets `EDITOR` and `VISUAL` to `zeditor --wait`, and installs [Ioskeley Mono](https://github.com/ahatem/IoskeleyMono) for Zed and Rex. NixOS hosts install Zed and the font in the system configuration while the shared module sets the same environment variables. Home Manager sets Zed’s `buffer_font_family` and `terminal.font_family` to `Ioskeley Mono` and leaves the rest of Zed’s settings and state unmanaged.
 
 ### Desktop terminal
 

@@ -7,7 +7,7 @@ in
 {
   # Set the default terminal without replacing MIME defaults managed elsewhere.
   home.activation.defaultTerminal = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    run ${pkgs.xdg-utils}/bin/xdg-mime default rex-wine.desktop \
+    run ${pkgs.xdg-utils}/bin/xdg-mime default com.huacnlee.nex.desktop \
       x-scheme-handler/terminal application/x-terminal-emulator
   '';
 

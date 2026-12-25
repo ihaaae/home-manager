@@ -10,14 +10,14 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 | --- | --- |
 | Nix | Builds the software and configuration described in this repository. |
 | APT | Updates Git, GitHub CLI, SQLite CLI, ShellCheck and Universal Ctags on all hosts, direnv, Helium, Fcitx 5 and Rime on pop-os and Tailscale where configured. |
-| Home Manager | Configures Git, Bash and Zsh, manages user services and installs tools such as Zed. |
+| Home Manager | Configures Git, Bash and Zsh, manages user services and installs tools such as Zed and Nex. |
 | mise | Installs the default versions of Python, uv, Node.js, and pnpm. Projects can override these defaults. |
 | systemd | Runs Amp Runner, REX, and the personal proxy under the user account. It also schedules proxy updates. |
 | Amp Runner | Runs threads on the selected machine and provides Terminal and Portal. It fetches the secrets and environment variables that apply to each thread from Amp and makes them available to shell commands, MCP servers, and plugins. |
 
 ## Repository structure
 
-All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim, sets Zed as the default editor with Ioskeley Mono, and provides the font for Zed and Rex. The flake also exports `homeModules.shared` so a NixOS host can import the same modules through the Home Manager NixOS module.
+All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim, sets Zed as the default editor with Ioskeley Mono, installs Nex as the terminal with Ioskeley Mono, and provides the font for both. The flake also exports `homeModules.shared` so a NixOS host can import the same modules through the Home Manager NixOS module.
 
 `flake.nix` selects the shared configuration for a800, h100 and 3090 and adds [ubuntu.nix](ubuntu.nix) for the standalone Ubuntu setup. On pop-os it adds the desktop and Inkling modules and uses Ubuntu’s direnv. Each host can select Ubuntu’s direnv independently of its desktop configuration.
 
@@ -44,11 +44,13 @@ After reinstalling the OS, mount the data disk at `/mnt/data` and restore the St
 
 ### Default editor
 
-On Ubuntu hosts, Home Manager installs Zed through `programs.zed-editor`, sets `EDITOR` and `VISUAL` to `zeditor --wait`, and installs [Ioskeley Mono](https://github.com/ahatem/IoskeleyMono) for Zed and Rex. NixOS hosts install Zed and the font in the system configuration while the shared module sets the same environment variables. Home Manager sets Zed’s `buffer_font_family` and `terminal.font_family` to `Ioskeley Mono` and leaves the rest of Zed’s settings and state unmanaged.
+On Ubuntu hosts, Home Manager installs Zed through `programs.zed-editor`, sets `EDITOR` and `VISUAL` to `zeditor --wait`, and installs [Ioskeley Mono](https://github.com/ahatem/IoskeleyMono) for Zed and Nex. NixOS hosts install Zed and the font in the system configuration while the shared module sets the same environment variables. Home Manager sets Zed’s `buffer_font_family` and `terminal.font_family` to `Ioskeley Mono` and leaves the rest of Zed’s settings and state unmanaged.
 
 ### Desktop terminal
 
-On `pop-os`, Super+T opens Rex (Wine). Install `~/.local/bin/rex-wine` and `~/.local/share/applications/rex-wine.desktop` separately. Home Manager sets both terminal associations in `~/.config/mimeapps.list` on each activation. Rolling back does not undo those associations.
+[editors.nix](editors.nix) installs [Nex](https://huacnlee.github.io/nex/) from [pkgs/nex.nix](pkgs/nex.nix) and seeds its append-only settings log once so the terminal uses Ioskeley Mono. Later changes in Nex’s Settings window stay in `~/.local/share/com.huacnlee.nex/storage.log` and are not overwritten on activation.
+
+On `pop-os`, Super+T opens `nex`, and Home Manager sets both terminal associations to `com.huacnlee.nex.desktop` in `~/.config/mimeapps.list` on each activation. Rolling back does not undo those associations. On NixOS hosts, `xdg-terminal-exec` opens the same default terminal.
 
 ### Desktop keyboard
 

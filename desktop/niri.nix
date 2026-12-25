@@ -51,7 +51,7 @@
 
     binds {
         Mod+Shift+Slash { show-hotkey-overlay; }
-        Mod+T hotkey-overlay-title="Open Rex (Wine)" { spawn "${config.home.homeDirectory}/.local/bin/rex-wine"; }
+        Mod+T hotkey-overlay-title="Open Nex" { spawn "nex"; }
         Mod+D hotkey-overlay-title="Open Noctalia Launcher" { spawn-sh "noctalia msg panel-toggle launcher"; }
         Mod+Space hotkey-overlay-title="Open Noctalia Launcher" { spawn-sh "noctalia msg panel-toggle launcher"; }
         Mod+S hotkey-overlay-title="Open Control Center" { spawn-sh "noctalia msg panel-toggle control-center"; }

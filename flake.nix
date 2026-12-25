@@ -17,9 +17,9 @@
 
   outputs = { nixpkgs, home-manager, pi, rex, ... }:
     let
-      makeHome = { wayland ? false, systemDirenv ? false, extraModules ? [] }: home-manager.lib.homeManagerConfiguration {
+      makeHome = { systemDirenv ? false, extraModules ? [] }: home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        extraSpecialArgs = { inherit pi rex wayland systemDirenv; isNixOS = false; };
+        extraSpecialArgs = { inherit pi rex systemDirenv; isNixOS = false; };
         modules = [ ./home.nix ./ubuntu.nix ] ++ extraModules;
       };
       home = makeHome {};
@@ -29,7 +29,6 @@
         "luke@h100" = home;
         "luke@3090" = home;
         "luke@pop-os" = makeHome {
-          wayland = true;
           systemDirenv = true;
           extraModules = [ ./desktop ./desktop/inkling.nix ./desktop/niri.nix ];
         };

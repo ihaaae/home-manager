@@ -34,7 +34,7 @@ Run `bash ~/.config/home-manager/activation/check-tools.sh` on every target. For
 bash ~/.config/home-manager/machine-setup/bootstrap.sh check
 ```
 
-This checks local prerequisites, reports the Home Manager revision and changes, and checks for common file conflicts. It does not test downloads or predict every change. Arrange connectivity for APT, Nix, mise and Emacs before relying on the personal proxy. Save private Git settings in `~/.config/git/local.conf` (0600). Keep an independent connection during activation.
+This checks local prerequisites, reports the Home Manager revision and changes, and checks for common file conflicts. It does not test downloads or predict every change. Arrange connectivity for APT, Nix and mise before relying on the personal proxy. Save private Git settings in `~/.config/git/local.conf` (0600). Keep an independent connection during activation.
 
 ```bash
 bash ~/.config/home-manager/machine-setup/bootstrap.sh apply

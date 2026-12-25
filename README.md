@@ -10,16 +10,16 @@ This repository has no continuous integration (CI). Pushing changes to GitHub do
 | --- | --- |
 | Nix | Builds the software and configuration described in this repository. |
 | APT | Updates Git, GitHub CLI, SQLite CLI, ShellCheck and Universal Ctags on all hosts, direnv, Helium, Fcitx 5 and Rime on pop-os and Tailscale where configured. |
-| Home Manager | Configures Git, Bash and Zsh, manages user services and installs tools such as Emacs. |
+| Home Manager | Configures Git, Bash and Zsh, manages user services and installs tools such as Zed. |
 | mise | Installs the default versions of Python, uv, Node.js, and pnpm. Projects can override these defaults. |
 | systemd | Runs Amp Runner, REX, and the personal proxy under the user account. It also schedules proxy updates. |
 | Amp Runner | Runs threads on the selected machine and provides Terminal and Portal. It fetches the secrets and environment variables that apply to each thread from Amp and makes them available to shell commands, MCP servers, and plugins. |
 
 ## Repository structure
 
-All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim and Emacs and sets up the Emacs configuration on first use. The flake also exports `homeModules.shared` so a NixOS host can import the same modules through the Home Manager NixOS module.
+All machines use `home.nix` for account settings, shared environment variables, Git, Wget, Ruff and the command search order for shells and agent services. [editors.nix](editors.nix) configures Vim and sets Zed as the default editor. The flake also exports `homeModules.shared` so a NixOS host can import the same modules through the Home Manager NixOS module.
 
-`flake.nix` selects the shared configuration for a800, h100 and 3090 and adds [ubuntu.nix](ubuntu.nix) for the standalone Ubuntu setup. On pop-os it adds the desktop and Inkling modules, selects Wayland Emacs and uses Ubuntu’s direnv. Each host can select Ubuntu’s direnv independently of its desktop configuration.
+`flake.nix` selects the shared configuration for a800, h100 and 3090 and adds [ubuntu.nix](ubuntu.nix) for the standalone Ubuntu setup. On pop-os it adds the desktop and Inkling modules and uses Ubuntu’s direnv. Each host can select Ubuntu’s direnv independently of its desktop configuration.
 
 | Directory | Purpose |
 | --- | --- |
@@ -32,7 +32,7 @@ All machines use `home.nix` for account settings, shared environment variables, 
 
 ### NixOS hosts
 
-A NixOS host imports `homeModules.shared` under `home-manager.users.luke` with `useGlobalPkgs` and `useUserPackages` enabled, and passes `wayland = true` through `home-manager.extraSpecialArgs` on a Wayland desktop. The host configuration also enables `programs.nix-ld.enable` so mise can run precompiled Node.js and Python builds; the shared module writes `all_compile = false` to `~/.config/mise/config.toml`. First activation clones the Emacs configuration and installs the mise tools, so the Home Manager service is ordered after `network-online.target`. System packages, desktop services and hardware configuration stay in the NixOS host configuration; Ubuntu hosts keep their system packages and `/usr/bin` paths.
+A NixOS host imports `homeModules.shared` under `home-manager.users.luke` with `useGlobalPkgs` and `useUserPackages` enabled. The host configuration also enables `programs.nix-ld.enable` so mise can run precompiled Node.js and Python builds; the shared module writes `all_compile = false` to `~/.config/mise/config.toml`. The Home Manager service is ordered after `network-online.target`. System packages, desktop services and hardware configuration stay in the NixOS host configuration; Ubuntu hosts keep their system packages and `/usr/bin` paths.
 
 ### Local inference on pop-os
 
@@ -44,11 +44,7 @@ After reinstalling the OS, mount the data disk at `/mnt/data` and restore the St
 
 ### Default editor
 
-Home Manager installs Emacs without native compilation and sets `EDITOR` and `VISUAL` to `emacs`. On `pop-os`, Emacs uses Pure GTK (PGTK) to connect directly to Wayland. The servers keep the default Nixpkgs build, which supports both terminal sessions and X11 windows.
-
-If `~/.emacs.d` is missing, activation clones [ihaaae/emacs.d](https://github.com/ihaaae/emacs.d) there. When upgrading from the old managed links, activation downloads the repository before removing the links and keeps local files and installed packages. Other existing directories stay untouched. The initial clone and first package installation need network access.
-
-Edit the checkout directly and use `git -C ~/.emacs.d pull --ff-only` to update it. Home Manager does not update or roll back the checkout. Before returning to a generation that managed Emacs files, move the checkout aside to avoid file conflicts.
+On Ubuntu hosts, Home Manager installs Zed through `programs.zed-editor` and sets `EDITOR` and `VISUAL` to `zeditor --wait`. NixOS hosts install Zed in the system configuration and the shared module sets the same environment variables. Zed manages its own settings and state; Home Manager does not restore them.
 
 ### Desktop terminal
 
@@ -100,7 +96,7 @@ On `pop-os`, applications that use Fontconfig fall back to Noto CJK Simplified C
 
 Flatpak shares the host's fonts but not its Fontconfig rules. Each activation copies the same rule into each installed app's `~/.var/app/<app-id>/config/fontconfig/conf.d/50-home-manager-cjk.conf` without granting extra permissions. Run `bash ~/.config/home-manager/switch.sh` after installing a new Flatpak app. Activation skips linked paths and locally edited copies. These are ordinary files, so rolling back to a generation without this activation step leaves them in place.
 
-On `pop-os`, Home Manager starts `/usr/bin/fcitx5` with the graphical session. Ubuntu supplies the daemon, Rime and its Lua plugin. Nix supplies the GTK input module for Nix applications such as Emacs. Press Ctrl+Space to switch between the US keyboard and Rime. In 小鹤音形 (Flypy), type `uyu;` to select 实验室.
+On `pop-os`, Home Manager starts `/usr/bin/fcitx5` with the graphical session. Ubuntu supplies the daemon, Rime and its Lua plugin. Nix supplies the GTK input module for Nix applications. Press Ctrl+Space to switch between the US keyboard and Rime. In 小鹤音形 (Flypy), type `uyu;` to select 实验室.
 
 Before switching input method packages, stop `fcitx5-daemon.service` in the user session and back up `~/.local/share/fcitx5/rime` privately, including its writable indexes. After switching, sign out and back in to refresh plugin paths. A Home Manager rollback does not restore dictionary edits or regenerated indexes.
 

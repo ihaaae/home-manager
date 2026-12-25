@@ -77,7 +77,7 @@ in
   i18n.inputMethod = {
     enable = true;
     type = "fcitx5";
-    # Keep a matching GTK input module for Nix Emacs, not a second daemon.
+    # Keep a matching GTK input module for Nix applications, not a second daemon.
     package = lib.mkForce pkgs.fcitx5-gtk;
     fcitx5 = {
       waylandFrontend = true;

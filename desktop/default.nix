@@ -81,18 +81,29 @@ in
     package = lib.mkForce pkgs.fcitx5-gtk;
     fcitx5 = {
       waylandFrontend = true;
-      settings.inputMethod = {
-        GroupOrder."0" = "Default";
-        "Groups/0" = {
-          Name = "Default";
-          "Default Layout" = "us";
-          DefaultIM = "rime";
+      settings = {
+        inputMethod = {
+          GroupOrder."0" = "Default";
+          "Groups/0" = {
+            Name = "Default";
+            "Default Layout" = "us";
+            DefaultIM = "rime";
+          };
+          "Groups/0/Items/0".Name = "keyboard-us";
+          "Groups/0/Items/1".Name = "rime";
         };
-        "Groups/0/Items/0".Name = "keyboard-us";
-        "Groups/0/Items/1".Name = "rime";
+        addons.classicui.globalSection = {
+          Theme = "lamb";
+          # Squirrel's 16pt PingFang SC maps to 12pt at 96 DPI; Noto Sans CJK SC is the local sans-serif.
+          Font = "Noto Sans CJK SC 12";
+          MenuFont = "Noto Sans CJK SC 12";
+        };
       };
+      themes.lamb.theme = ./fcitx5/lamb/theme.conf;
     };
   };
+  xdg.dataFile."fcitx5/themes/lamb/panel.png".source = ./fcitx5/lamb/panel.png;
+  xdg.dataFile."fcitx5/themes/lamb/highlight.png".source = ./fcitx5/lamb/highlight.png;
   systemd.user.services.fcitx5-daemon.Service.ExecStart = lib.mkForce "/usr/bin/fcitx5";
   # Let Ubuntu's Qt applications discover their own input plugins.
   home.sessionSearchVariables.QT_PLUGIN_PATH = lib.mkForce [ ];

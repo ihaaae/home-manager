@@ -1,22 +1,5 @@
-{ config, pkgs, ... }:
+{ config, ... }:
 {
-  systemd.user.services.xremap-niri = {
-    Unit = {
-      Description = "Keychron K3 Max shortcuts for Niri";
-      PartOf = [ "graphical-session.target" ];
-      ConditionEnvironment = "XDG_CURRENT_DESKTOP=niri";
-    };
-    Service = {
-      ExecStart = "${pkgs.xremap}/bin/xremap --desktop niri --watch=device --device 'Keychron K3 Max Keyboard' --no-window-logging --allow-launch false ${./xremap-niri.yml}";
-      # xremap prints a mode change on every Command press and release.
-      StandardOutput = "null";
-      StandardError = "journal";
-      Restart = "on-failure";
-      RestartSec = 5;
-    };
-    Install.WantedBy = [ "graphical-session.target" ];
-  };
-
   xdg.configFile."niri/config.kdl".text = ''
     spawn-at-startup "noctalia"
 

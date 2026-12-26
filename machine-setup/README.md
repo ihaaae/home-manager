@@ -61,10 +61,6 @@ Check enrollment privately and keep a console or SSH connection independent of T
 
 Normal system upgrades now select the Tailscale version. Check `apt-cache policy tailscale` for the stable source and candidate. No separate upgrade script, client auto-update or unattended-upgrades policy change is required. **Package upgrades can restart networking.** Keep an independent connection when upgrading.
 
-## Grant keyboard access on pop-os
-
-Connect the trusted Keychron K3 Max over Bluetooth. Review `bash ~/.config/home-manager/machine-setup/install-keychron.sh` as `luke`. Installing the rule lets every process running as `luke` read raw keystrokes, including passwords, from the matched keyboard interface and Bluetooth address. With approval run `sudo bash ~/.config/home-manager/machine-setup/install-keychron.sh`, check `/dev/uinput` write access separately and restart `xremap-niri.service` as a user service. To revoke access, stop xremap, remove `/etc/udev/rules.d/99-luke-keychron.rules` as administrator, reload udev rules and reconnect the keyboard.
-
 ## Repair encrypted boot on pop-os
 
 Connect the trusted Keychron K3 Max over Bluetooth. Run `sudo ~/.config/home-manager/machine-setup/repair_i915.py check` to build a temporary image with Intel graphics, NVIDIA and Bluetooth. Run `apply` instead of `check` to install it, then `verify` to check the images and recovery files. Run these commands separately from Home Manager and kernel updates. The script does not reboot.
